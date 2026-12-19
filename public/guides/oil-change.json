@@ -1,0 +1,169 @@
+{
+  "id": "oil-change",
+  "title": "Oil and filter change",
+  "engine": "Superior XP-IO-360 (O/IO-360 Vantage series manuals)",
+  "updatesDueItems": ["Oil and filter change"],
+  "docs": {
+    "SVMM01": { "title": "Superior O-360 & IO-360 Maintenance Manual SVMM01 Rev B (Feb 2007)", "file": "/manuals/SVMM01.pdf" },
+    "SVIOM01": { "title": "Superior O-360 & IO-360 Installation & Operation Manual SVIOM01", "file": "/manuals/SVIOM01.pdf" },
+    "SHOP": { "title": "N262MR shop practice (not from a manual; Ed and Joe to confirm)" }
+  },
+  "parts": [
+    "Oil filter: Champion CH48108-1 (or CH48108 / AA48108), integral bypass, 3/4-16 thread",
+    "Oil: ashless dispersant, MIL-L-22851 / SAE J-1899, grade per ambient temperature (15W50 or 20W50 all temperatures)",
+    "Crush gasket for the oil suction screen plug",
+    "Safety wire (.032 in), Dow Corning #4 (or equivalent) for the filter seal",
+    "Drain pan, filter cutter, solvent, rags, gloves and goggles"
+  ],
+  "steps": [
+    {
+      "id": "prep",
+      "title": "Warm up, secure the airplane, gather parts",
+      "body": "Fly or ground-run so the oil is warm (it drains faster and carries more contaminants out). Then: mags OFF and P-leads grounded, mixture idle cut-off, throttle closed, master OFF, brakes set and wheels chocked. Treat the propeller as live. Gloves and goggles on: engine oil is hazardous to skin and eyes.",
+      "caution": "Do not stand in the propeller arc. Confirm ignition is OFF before touching the prop.",
+      "refs": [
+        { "doc": "SVMM01", "label": "72-00-12 p.2, propeller safety warning", "page": 66 },
+        { "doc": "SVMM01", "label": "05-20-00 p.1, oil hazard warning", "page": 35 },
+        { "doc": "SVMM01", "label": "72-00-15 p.2, Table 72-00-15.4 consumables (oil filter P/N)", "page": 72 }
+      ],
+      "record": [
+        { "key": "tach", "label": "Tach at start", "type": "number" }
+      ]
+    },
+    {
+      "id": "cowl",
+      "title": "Remove the cowling",
+      "body": "Remove the top cowl (hinge pins), then the bottom cowl. Set the hinge pins aside where they will not be lost. While it is open, look over the baffles and cowl for cracks or chafing.",
+      "refs": [
+        { "doc": "SHOP", "label": "N262MR shop practice" },
+        { "doc": "SVMM01", "label": "05-20-00 p.2, cooling system check", "page": 36 }
+      ],
+      "photo": true
+    },
+    {
+      "id": "drain",
+      "title": "Drain the oil",
+      "body": "Place the pan and open the sump drain (plug or quick-drain). Let it drain fully. If you take an oil sample for analysis, catch it mid-stream. Note the colour and anything unusual.",
+      "figure": "/figures/engine-rear-view.png",
+      "figureCaption": "SVMM01 Figure 02-00-00.9, IO-360 rear view: oil drain plugs and oil suction screen on the sump.",
+      "refs": [
+        { "doc": "SVMM01", "label": "02-00-00 p.14, Figure 02-00-00.9 (drain plug and suction screen locations)", "page": 30 },
+        { "doc": "SVMM01", "label": "72-00-12 p.2, \"remove oil sump drain plug and drain oil\"", "page": 66 }
+      ],
+      "record": [
+        { "key": "sample", "label": "Oil sample taken for analysis?", "type": "select", "options": ["No", "Yes"] },
+        { "key": "drainNote", "label": "Drained oil condition", "type": "text" }
+      ]
+    },
+    {
+      "id": "filter-off",
+      "title": "Remove the oil filter",
+      "body": "Cut and remove the safety wire, then unscrew the spin-on filter from the adapter. Keep it upright to limit spills; it goes to the bench for cutting.",
+      "figure": "/figures/oil-filter-adapter.png",
+      "figureCaption": "SVMM01 Figure 72-50-00.2, oil filter and adapter assembly.",
+      "refs": [
+        { "doc": "SVMM01", "label": "72-50-00 p.4, Figure 72-50-00.2", "page": 96 },
+        { "doc": "SVMM01", "label": "05-20-00 p.2, \"remove external full flow oil filter\"", "page": 36 }
+      ]
+    },
+    {
+      "id": "filter-inspect",
+      "title": "Cut open the old filter and inspect",
+      "body": "Cut the filter open, unfold the pleated element and look for metal particles (a magnet separates ferrous from non-ferrous). Metal indicates possible engine damage: stop, write a squawk, and get advice before flight.",
+      "caution": "Metal in the element: open a squawk and do not return to service until resolved.",
+      "refs": [
+        { "doc": "SVMM01", "label": "05-20-00 p.2, \"cut open the used filter and check the element for metal particles\"", "page": 36 }
+      ],
+      "record": [
+        { "key": "filterFindings", "label": "Filter element", "type": "select", "options": ["Clean", "Trace (normal)", "Metal found: squawk"] }
+      ],
+      "photo": true
+    },
+    {
+      "id": "screen",
+      "title": "Remove, inspect and reinstall the oil suction screen",
+      "body": "Cut the safety wire and remove the screen plug and finger screen. Inspect for debris. Metal inside the screen means overhaul is required. If clean, rinse the screen in solvent and air dry. Reinstall the screen with a NEW crush gasket (seam toward the aluminum case): tighten until the plug contacts the gasket, then turn an additional 135°. Safety wire the plug to the sump.",
+      "caution": "Metal debris inside the screen: engine overhaul required per SVMM01. Open a squawk.",
+      "refs": [
+        { "doc": "SVMM01", "label": "72-50-00 p.2, Oil Sump Suction Screen", "page": 94 },
+        { "doc": "SVMM01", "label": "72-00-11 p.4, Table 72-00-11.5 crush gasket angle 135°", "page": 64 },
+        { "doc": "SVMM01", "label": "72-00-07 p.2, oil screens rinsed in solvent and air dried", "page": 54 }
+      ],
+      "record": [
+        { "key": "screenFindings", "label": "Suction screen", "type": "select", "options": ["Clean", "Debris (non-metal)", "Metal found: squawk"] }
+      ],
+      "photo": true
+    },
+    {
+      "id": "filter-on",
+      "title": "Install the new filter",
+      "body": "Apply a light coat of Dow Corning #4 (or equivalent) to the rubber seal of the new filter. Lightly lubricate the threads, install on the adapter and torque to 192–216 in-lb (16–18 ft-lb). Safety wire the filter to the adapter.",
+      "refs": [
+        { "doc": "SVMM01", "label": "05-20-00 p.2, filter installation", "page": 36 },
+        { "doc": "SVMM01", "label": "72-00-11 p.3, Table 72-00-11.3 torque (spin-on filter 192–216 in-lb)", "page": 63 }
+      ],
+      "record": [
+        { "key": "filterPN", "label": "New filter P/N", "type": "text", "default": "CH48108-1" },
+        { "key": "filterTorque", "label": "Torque applied (in-lb)", "type": "number" }
+      ],
+      "photo": true
+    },
+    {
+      "id": "drain-close",
+      "title": "Close the drain, torque and safety",
+      "body": "Reinstall the drain plug (or close the quick-drain), torque and safety wire. SVMM01 says \"torque and safety\" but gives no value for the sump drain plug; use the value Ed and Joe have confirmed for N262MR's fitting.",
+      "caution": "Drain torque value not given in SVMM01. Confirm and record it here so the guide can be updated.",
+      "refs": [
+        { "doc": "SVMM01", "label": "72-00-12 p.2, \"replace drain plug, torque and safety\"", "page": 66 }
+      ],
+      "record": [
+        { "key": "drainTorque", "label": "Drain plug torque used", "type": "text" }
+      ]
+    },
+    {
+      "id": "refill",
+      "title": "Refill with oil",
+      "body": "Fill with ashless dispersant oil of the right grade (15W50 or 20W50 all temperatures; single grades by ambient temperature in the table). Maximum sump capacity is 8 US qt; more than that is pumped out the breather. Minimum for take-off is 5 qt. Fill to N262MR's normal level and check the dipstick.",
+      "refs": [
+        { "doc": "SVMM01", "label": "72-00-15 p.1, Table 72-00-13.1 oil grades, Table 72-00-13.2 sump capacity", "page": 71 },
+        { "doc": "SVIOM01", "label": "Ch.3 §6 p.12, sump capacity and overfilling", "page": 36 }
+      ],
+      "record": [
+        { "key": "oilQts", "label": "Quarts added", "type": "number" },
+        { "key": "oilBrand", "label": "Oil brand and grade", "type": "text", "default": "" }
+      ]
+    },
+    {
+      "id": "lines",
+      "title": "Check oil lines and hoses",
+      "body": "Check oil lines and the cooler hoses for leaks. Pay particular attention to the connections: wear from rubbing or vibration, dents and cracks. Check the breather line is clear.",
+      "refs": [
+        { "doc": "SVMM01", "label": "05-20-00 p.2, \"check oil lines for leaks\"", "page": 36 }
+      ]
+    },
+    {
+      "id": "run",
+      "title": "Ground run and leak check",
+      "body": "Run the engine to warm oil. Oil pressure should be 55–95 psi in normal operation, at least 20 psi at idle (cold up to 115 psi). Shut down, then check the filter, drain and screen plug for leaks. Recheck the oil level after it settles.",
+      "caution": "Prop safety: clear the area before starting.",
+      "refs": [
+        { "doc": "SVIOM01", "label": "Appendix B p.17, Table 5 oil pressure limits", "page": 116 }
+      ],
+      "record": [
+        { "key": "oilPress", "label": "Oil pressure at run (psi)", "type": "number" },
+        { "key": "leaks", "label": "Leaks after run", "type": "select", "options": ["None", "Found: squawk"] }
+      ]
+    },
+    {
+      "id": "close",
+      "title": "Reinstall cowling and close out",
+      "body": "Reinstall the bottom and top cowls and hinge pins. Count tools and rags. Record tach at completion, then close the job to make the logbook entry and the report.",
+      "refs": [
+        { "doc": "SHOP", "label": "N262MR shop practice" }
+      ],
+      "record": [
+        { "key": "tachEnd", "label": "Tach at completion", "type": "number" }
+      ]
+    }
+  ]
+}

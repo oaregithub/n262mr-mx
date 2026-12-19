@@ -1,0 +1,425 @@
+/* N262MR maintenance app — front end (no build step). */
+'use strict';
+
+const GUIDES = [{ id: 'oil-change', title: 'Oil and filter change' }];
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const app = $('#app');
+let ME = { email: '', names: {} };
+
+// ---------- network with offline cache + outbox ----------
+const OUTBOX = 'n262mr-outbox';
+const cacheKey = p => 'n262mr-cache:' + p;
+const outbox = () => JSON.parse(localStorage.getItem(OUTBOX) || '[]');
+function setOutbox(a) { localStorage.setItem(OUTBOX, JSON.stringify(a)); netBadge(); }
+
+async function get(path) {
+  try {
+    const r = await fetch('/api/' + path, { credentials: 'same-origin' });
+    if (!r.ok) throw new Error(r.status + ' ' + (await r.text()));
+    const data = await r.json();
+    localStorage.setItem(cacheKey(path), JSON.stringify(data));
+    return data;
+  } catch (e) {
+    const c = localStorage.getItem(cacheKey(path));
+    if (c) return JSON.parse(c);
+    throw e;
+  }
+}
+async function send(method, path, data, { queue = true } = {}) {
+  try {
+    const r = await fetch('/api/' + path, { method, credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+    if (!r.ok) throw new Error(r.status + ' ' + (await r.text()));
+    return await r.json();
+  } catch (e) {
+    if (!queue || navigator.onLine) throw e;
+    setOutbox([...outbox(), { method, path, data, at: Date.now() }]);
+    return { queued: true };
+  }
+}
+async function flush() {
+  const q = outbox(); if (!q.length || !navigator.onLine) return;
+  const rest = [];
+  for (const it of q) {
+    try { await send(it.method, it.path, it.data, { queue: false }); } catch { rest.push(it); }
+  }
+  setOutbox(rest);
+}
+function netBadge() {
+  const n = $('#net'), q = outbox().length;
+  if (!navigator.onLine) { n.textContent = 'Offline' + (q ? ` · ${q} to sync` : ''); n.className = 'net off'; }
+  else if (q) { n.textContent = `${q} to sync`; n.className = 'net pending'; }
+  else { n.textContent = ''; n.className = 'net'; }
+}
+addEventListener('online', () => { netBadge(); flush().then(route); });
+addEventListener('offline', netBadge);
+
+// ---------- helpers ----------
+function who(email) { return (ME.names && ME.names[email]) || (email || '').split('@')[0]; }
+function initials(email) { return who(email).split(/\s+/).map(w => w[0]).join('').toUpperCase(); }
+function today() { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
+function fmtDate(iso) { if (!iso) return ''; const [y, m, d] = iso.slice(0, 10).split('-'); return `${+m}/${+d}/${y}`; }
+function endOfMonthAfter(iso, months) {
+  const [y, m] = iso.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + months + 1, 0));
+  return d.toISOString().slice(0, 10);
+}
+function dueCalc(it, tach) {
+  let nextDate = it.fixed_next_date || null, nextTach = null;
+  if (!nextDate && it.interval_months && it.last_date) nextDate = endOfMonthAfter(it.last_date, it.interval_months);
+  if (it.interval_hours && it.last_tach != null) nextTach = Number(it.last_tach) + Number(it.interval_hours);
+  const days = nextDate ? Math.round((Date.parse(nextDate) - Date.parse(today())) / 864e5) : null;
+  const hrs = nextTach != null && tach != null ? nextTach - tach : null;
+  let status = 'NONE';
+  if (days != null || hrs != null) {
+    status = 'OK';
+    if ((days != null && days <= 30) || (hrs != null && hrs <= 5)) status = 'SOON';
+    if ((days != null && days < 0) || (hrs != null && hrs < 0)) status = 'OVERDUE';
+  }
+  return { nextDate, nextTach, days, hrs, status };
+}
+const guideCache = {};
+async function guide(id) {
+  if (!guideCache[id]) guideCache[id] = await (await fetch(`/guides/${id}.json`)).json();
+  return guideCache[id];
+}
+function refLink(g, r) {
+  const d = g.docs[r.doc] || { title: r.doc };
+  if (!r.page) return `<li class="muted small">${esc(d.title)}</li>`;
+  const img = `/manual-pages/${r.doc}-p${String(r.page).padStart(3, '0')}.png`;
+  return `<li><a href="#" data-page="${img}" data-cap="${esc(r.doc + ' ' + r.label + ' (PDF page ' + r.page + ')')}" data-pdf="${d.file}#page=${r.page}">📖 ${esc(r.doc)} ${esc(r.label)}</a></li>`;
+}
+function lightbox(html) {
+  const lb = $('#lightbox'); $('.lb-body', lb).innerHTML = html; lb.hidden = false; lb.scrollTop = 0;
+}
+$('#lightbox .close').onclick = () => { $('#lightbox').hidden = true; };
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[data-page]');
+  if (a) {
+    e.preventDefault();
+    lightbox(`<div class="cap">${esc(a.dataset.cap)} · <a style="color:#9cf" href="${a.dataset.pdf}" target="_blank">open full manual</a></div><img src="${a.dataset.page}" alt="">`);
+    return;
+  }
+  const f = e.target.closest('img.fig');
+  if (f) lightbox(`<div class="cap">${esc(f.alt)}</div><img src="${f.src}" alt="">`);
+});
+
+// ---------- views ----------
+async function viewStatus() {
+  const s = await get('status');
+  const tach = s.tach ? Number(s.tach.value) : null;
+  const due = s.due.map(it => ({ ...it, c: dueCalc(it, tach) }));
+  const order = { OVERDUE: 0, SOON: 1, OK: 2, NONE: 3 };
+  due.sort((a, b) => order[a.c.status] - order[b.c.status] || (a.c.days ?? 1e9) - (b.c.days ?? 1e9));
+  const grounding = s.squawks.filter(q => q.grounding && q.status === 'open');
+  const over = due.filter(d => d.c.status === 'OVERDUE');
+  app.innerHTML = `
+    <div class="card ${grounding.length || over.length ? 'step disc' : 'step done'}">
+      <div class="spread"><div><h3>${grounding.length ? '⛔ Grounding squawk open' : over.length ? '⚠️ Item overdue' : '✅ Nothing overdue'}</h3>
+      <div class="muted small">${over.length} overdue · ${due.filter(d => d.c.status === 'SOON').length} due soon · ${s.squawks.length} open squawks</div></div>
+      <div style="text-align:right"><div class="muted small">Tach</div><div style="font-size:22px;font-weight:700">${tach ?? '—'}</div>
+      <button class="sm sec" id="setTach">Update</button></div></div>
+      ${s.tach ? `<div class="muted small">Tach set ${fmtDate(s.tach.updated_at)} by ${esc(who(s.tach.updated_by))}</div>` : ''}
+    </div>
+    ${s.openJobs.length ? `<h2>Jobs in progress</h2>${s.openJobs.map(j => `<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/job/${j.id}"><b>${esc(j.title)}</b> <span class="muted small">opened ${fmtDate(j.opened_at)} by ${esc(who(j.opened_by))}</span></a>`).join('')}` : ''}
+    <div class="row noprint" style="margin:12px 0"><button id="startOil">Start oil change</button><a class="btn sec" href="#/squawks/new">New squawk</a></div>
+    <h2>Due items</h2>
+    ${due.map(d => `<div class="card"><div class="spread"><div><b>${esc(d.item)}</b><div class="muted small">${esc(d.source || '')}</div></div><span class="chip ${d.c.status}">${d.c.status === 'NONE' ? 'no data' : d.c.status}</span></div>
+      <div class="small" style="margin-top:4px">${d.c.nextDate ? `Due ${fmtDate(d.c.nextDate)} (${d.c.days} days)` : ''}${d.c.nextDate && d.c.nextTach != null ? ' · ' : ''}${d.c.nextTach != null ? `Due at ${d.c.nextTach.toFixed(1)} tach (${d.c.hrs != null ? d.c.hrs.toFixed(1) + ' hr' : '?'})` : ''}</div>
+      <div class="muted small">Last done ${fmtDate(d.last_date) || '—'}${d.last_tach != null ? ' at ' + d.last_tach : ''}${d.notes ? ' · ' + esc(d.notes) : ''} <a href="#/due/${d.id}">edit</a></div></div>`).join('')}
+    ${s.squawks.length ? `<h2>Open squawks</h2>${s.squawks.map(squawkCard).join('')}` : ''}`;
+  $('#setTach').onclick = async () => {
+    const v = prompt('Current tach', tach ?? ''); if (v == null || v === '') return;
+    await send('PUT', 'tach', { value: Number(v) }); route();
+  };
+  $('#startOil').onclick = () => startJob('oil-change', tach);
+}
+
+function squawkCard(q) {
+  return `<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/squawk/${q.id}"><div class="spread"><b>${q.grounding ? '⛔ ' : ''}${esc(q.title)}</b><span class="chip ${q.status}">${q.status}</span></div>
+  <div class="muted small">${fmtDate(q.created_at)} · ${esc(who(q.created_by))}${q.resolution ? ' · ' + esc(q.resolution) : ''}</div></a>`;
+}
+
+async function viewSquawks() {
+  const list = await get('squawks');
+  app.innerHTML = `<div class="spread"><h1>Squawks</h1><a class="btn" href="#/squawks/new">New</a></div>${list.map(squawkCard).join('') || '<p class="muted">No squawks yet.</p>'}`;
+}
+function viewSquawkNew(jobId) {
+  app.innerHTML = `<h1>New squawk</h1><div class="card">
+    <label>What's wrong</label><input id="t" placeholder="e.g. Oil seep at #3 rocker cover">
+    <label>Detail</label><textarea id="d"></textarea>
+    <label><input type="checkbox" id="g" style="width:auto"> Grounding (do not fly until fixed)</label>
+    <label>Photo</label><input type="file" id="p" accept="image/*" capture="environment">
+    <div class="row" style="margin-top:12px"><button id="save">Save</button><a class="btn sec" href="#/squawks">Cancel</a></div></div>`;
+  $('#save').onclick = async () => {
+    const title = $('#t').value.trim(); if (!title) return alert('Say what the squawk is.');
+    const r = await send('POST', 'squawks', { title, detail: $('#d').value, grounding: $('#g').checked, job_id: jobId || null, created_at: new Date().toISOString() });
+    const f = $('#p').files[0];
+    if (f && r.id) await uploadPhoto(f, { squawk: r.id });
+    location.hash = jobId ? `#/job/${jobId}` : '#/squawks';
+  };
+}
+async function viewSquawk(id) {
+  const list = await get('squawks'); const q = list.find(x => String(x.id) === String(id));
+  if (!q) { app.innerHTML = '<p>Not found.</p>'; return; }
+  app.innerHTML = `<h1>${q.grounding ? '⛔ ' : ''}${esc(q.title)}</h1><div class="card"><span class="chip ${q.status}">${q.status}</span>
+    <p>${esc(q.detail || '')}</p><div class="muted small">Opened ${fmtDate(q.created_at)} by ${esc(who(q.created_by))}${q.closed_at ? ` · closed ${fmtDate(q.closed_at)} by ${esc(who(q.closed_by))}` : ''}</div>
+    ${q.resolution ? `<p><b>Resolution:</b> ${esc(q.resolution)}</p>` : ''}</div>
+    ${q.status !== 'closed' ? `<div class="card"><label>Resolution (what was done)</label><textarea id="res"></textarea>
+    <div class="row" style="margin-top:10px"><button id="close">Close squawk</button>${q.status === 'open' ? '<button class="sec" id="defer">Defer</button>' : ''}</div></div>` : ''}`;
+  if ($('#close')) $('#close').onclick = async () => { await send('PUT', 'squawks/' + id, { status: 'closed', resolution: $('#res').value }); location.hash = '#/squawks'; };
+  if ($('#defer')) $('#defer').onclick = async () => { await send('PUT', 'squawks/' + id, { status: 'deferred' }); route(); };
+}
+
+async function viewDueEdit(id) {
+  const s = await get('status'); const d = s.due.find(x => String(x.id) === String(id));
+  if (!d) { app.innerHTML = '<p>Not found.</p>'; return; }
+  const f = (k, l, t = 'text') => `<label>${l}</label><input id="f_${k}" type="${t}" value="${esc(d[k] ?? '')}">`;
+  app.innerHTML = `<h1>${esc(d.item)}</h1><div class="card">
+    ${f('last_date', 'Last done (date)', 'date')}${f('last_tach', 'Last done (tach)', 'number')}
+    ${f('interval_months', 'Interval (calendar months)', 'number')}${f('interval_hours', 'Interval (hours)', 'number')}
+    ${f('fixed_next_date', 'Fixed next-due date (overrides months)', 'date')}${f('source', 'Source / requirement')}
+    <label>Notes</label><textarea id="f_notes">${esc(d.notes || '')}</textarea>
+    <div class="row" style="margin-top:12px"><button id="save">Save</button><a class="btn sec" href="#/">Cancel</a></div>
+    <p class="muted small">Last changed ${fmtDate(d.updated_at)} by ${esc(who(d.updated_by))}</p></div>`;
+  $('#save').onclick = async () => {
+    const b = {}; for (const k of ['last_date', 'last_tach', 'interval_months', 'interval_hours', 'fixed_next_date', 'source', 'notes']) b[k] = $('#f_' + k).value;
+    await send('PUT', 'due/' + id, b); location.hash = '#/';
+  };
+}
+
+async function viewGuides() {
+  app.innerHTML = `<h1>Guides</h1>${GUIDES.map(g => `<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/guide/${g.id}"><b>${esc(g.title)}</b></a>`).join('')}
+  <div class="card muted">Condition inspection guide: coming next.</div>`;
+}
+function stepHtml(g, s, i, item) {
+  return `<h3><span class="num">${i + 1}</span>${esc(s.title)}</h3>
+    <p>${esc(s.body)}</p>
+    ${s.caution ? `<div class="caution">⚠️ ${esc(s.caution)}</div>` : ''}
+    ${s.figure ? `<img class="fig" src="${s.figure}" alt="${esc(s.figureCaption || '')}"><div class="muted small">${esc(s.figureCaption || '')}</div>` : ''}
+    <ul class="refs">${s.refs.map(r => refLink(g, r)).join('')}</ul>`;
+}
+async function viewGuide(id) {
+  const g = await guide(id);
+  app.innerHTML = `<h1>${esc(g.title)}</h1><div class="muted small">${esc(g.engine)}</div>
+    <div class="card"><h3>Parts and supplies</h3><ul>${g.parts.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>
+    ${g.steps.map((s, i) => `<div class="card step">${stepHtml(g, s, i)}</div>`).join('')}
+    <div class="noprint"><button id="go">Start this job</button></div>`;
+  $('#go').onclick = async () => { const s = await get('status').catch(() => null); startJob(id, s && s.tach ? Number(s.tach.value) : null); };
+}
+
+async function startJob(guideId, tach) {
+  const g = await guide(guideId);
+  if (!navigator.onLine) return alert('Start the job with a signal; after that the checklist works offline.');
+  const r = await send('POST', 'jobs', { guide: guideId, title: g.title, tach_start: tach }, { queue: false });
+  location.hash = '#/job/' + r.id;
+}
+
+// Local copy of job items so the checklist works with no signal.
+const jobLocalKey = id => 'n262mr-job:' + id;
+async function viewJob(id) {
+  const data = await get('jobs/' + id);
+  const g = data.job.guide ? await guide(data.job.guide) : { steps: [], docs: {} };
+  const local = JSON.parse(localStorage.getItem(jobLocalKey(id)) || '{}');
+  const items = {};
+  for (const it of data.items) items[it.step_id] = { ...it, data: JSON.parse(it.data || '{}') };
+  for (const [k, v] of Object.entries(local)) if (!items[k] || (v.updated_at > (items[k].updated_at || ''))) items[k] = v;
+  const doneN = g.steps.filter(s => items[s.id] && items[s.id].result).length;
+  const closed = data.job.status === 'closed';
+  app.innerHTML = `<h1>${esc(data.job.title)}</h1>
+    <div class="muted small">Job ${id} · opened ${fmtDate(data.job.opened_at)} by ${esc(who(data.job.opened_by))} · ${doneN}/${g.steps.length} steps</div>
+    ${closed ? `<div class="card">Closed ${fmtDate(data.job.closed_at)}. <a href="#/report/${id}">View report</a></div>` : ''}
+    ${g.steps.map((s, i) => {
+      const it = items[s.id] || { data: {} };
+      return `<div class="card step ${it.result || ''}" id="s_${s.id}">${stepHtml(g, s, i)}
+      ${(s.record || []).map(f => recordField(f, it.data[f.key], s.id)).join('')}
+      <label>Note</label><textarea data-note="${s.id}" placeholder="optional">${esc(it.note || '')}</textarea>
+      <div class="thumbs">${data.photos.filter(p => p.step_id === s.id).map(p => `<img src="/api/photos/${p.id}" class="fig" alt="Photo ${fmtDate(p.created_at)} ${esc(who(p.created_by))}">`).join('')}</div>
+      ${closed ? '' : `<div class="row" style="margin-top:6px"><label class="btn sec sm" style="margin:0;color:var(--ink)">📷 Add photo<input type="file" accept="image/*" capture="environment" data-photo="${s.id}" hidden></label></div>
+      <div class="results">
+        <button class="${it.result === 'done' ? 'picked' : ''}" data-res="done" data-step="${s.id}">✓ Done</button>
+        <button class="warn ${it.result === 'disc' ? 'picked' : ''}" data-res="disc" data-step="${s.id}">Discrepancy</button>
+        <button class="sec ${it.result === 'na' ? 'picked' : ''}" data-res="na" data-step="${s.id}">N/A</button></div>`}
+      ${it.updated_by ? `<div class="muted small" style="margin-top:4px">${esc(initials(it.updated_by))} · ${new Date(it.updated_at).toLocaleString()}</div>` : ''}
+      </div>`;
+    }).join('')}
+    ${data.squawks.length ? `<h2>Squawks from this job</h2>${data.squawks.map(squawkCard).join('')}` : ''}
+    ${closed ? '' : `<div class="row noprint" style="margin:14px 0"><a class="btn sec" href="#/squawks/new?job=${id}">Add squawk</a><a class="btn" href="#/close/${id}">Close job…</a></div>`}`;
+
+  if (closed) app.querySelectorAll('input,select,textarea').forEach(el => el.disabled = true);
+  const save = async stepId => {
+    const card = $('#s_' + stepId);
+    const d = {};
+    card.querySelectorAll('[data-field]').forEach(el => { d[el.dataset.field] = el.value; });
+    const picked = card.querySelector('.results .picked');
+    const it = { step_id: stepId, result: picked ? picked.dataset.res : null, note: card.querySelector('[data-note]').value, data: d, updated_at: new Date().toISOString(), updated_by: ME.email };
+    const loc = JSON.parse(localStorage.getItem(jobLocalKey(id)) || '{}'); loc[stepId] = it; localStorage.setItem(jobLocalKey(id), JSON.stringify(loc));
+    await send('PUT', `jobs/${id}/items`, { items: [it] });
+  };
+  app.querySelectorAll('[data-res]').forEach(b => b.onclick = async () => {
+    const card = $('#s_' + b.dataset.step);
+    const was = b.classList.contains('picked');
+    card.querySelectorAll('[data-res]').forEach(x => x.classList.remove('picked'));
+    if (!was) b.classList.add('picked');
+    card.className = 'card step ' + (was ? '' : b.dataset.res);
+    await save(b.dataset.step);
+    if (!was && b.dataset.res === 'disc' && confirm('Open a squawk for this discrepancy?')) location.hash = `#/squawks/new?job=${id}`;
+  });
+  app.querySelectorAll('[data-field],[data-note]').forEach(el => el.onchange = () => save(el.closest('.step').id.slice(2)));
+  app.querySelectorAll('[data-photo]').forEach(inp => inp.onchange = async () => {
+    if (!inp.files[0]) return;
+    if (!navigator.onLine) return alert('Photos upload with a signal. Take it with the Camera app and add it later.');
+    await uploadPhoto(inp.files[0], { job: id, step: inp.dataset.photo }); route();
+  });
+}
+function recordField(f, v, stepId) {
+  const val = v ?? f.default ?? '';
+  if (f.type === 'select') return `<label>${esc(f.label)}</label><select data-field="${f.key}"><option value=""></option>${f.options.map(o => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  return `<label>${esc(f.label)}</label><input data-field="${f.key}" type="${f.type === 'number' ? 'number' : 'text'}" inputmode="${f.type === 'number' ? 'decimal' : 'text'}" step="any" value="${esc(val)}">`;
+}
+
+async function shrink(file) {
+  // Resize to ~1600 px JPEG so uploads are quick on a hangar connection.
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k;
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', 0.82));
+}
+async function uploadPhoto(file, q) {
+  const blob = await shrink(file).catch(() => file);
+  const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v != null)).toString();
+  const r = await fetch('/api/photos?' + qs, { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: blob });
+  if (!r.ok) alert('Photo upload failed: ' + r.status);
+}
+
+// ---------- close job: logbook entry + report ----------
+function collect(g, items) {
+  const all = {}; const disc = [];
+  for (const s of g.steps) { const it = items[s.id]; if (!it) continue; Object.assign(all, it.data || {}); if (it.result === 'disc') disc.push(`${s.title}${it.note ? ': ' + it.note : ''}`); }
+  return { all, disc };
+}
+function oilLogbook(g, items, job, tachEnd, signer) {
+  const { all: d, disc } = collect(g, items);
+  const lines = [
+    `${fmtDate(today())}  Tach ${tachEnd || '____'}`,
+    `Changed engine oil and filter. Drained oil${d.sample === 'Yes' ? ' (sample taken for analysis)' : ''}. Removed oil filter, cut open and inspected element: ${(d.filterFindings || '____').toLowerCase()}.`,
+    `Removed and inspected oil suction screen: ${(d.screenFindings || '____').toLowerCase()}; cleaned and reinstalled with new crush gasket, tightened +135° and safety wired.`,
+    `Installed new ${d.filterPN || '____'} oil filter, torqued ${d.filterTorque ? d.filterTorque + ' in-lb' : '192-216 in-lb'} and safety wired. Drain ${d.drainTorque ? 'torqued ' + d.drainTorque + ' and ' : ''}safety wired.`,
+    `Serviced with ${d.oilQts || '__'} qt ${d.oilBrand || ''}`.trim() + '.',
+    `Ground run${d.oilPress ? ', oil pressure ' + d.oilPress + ' psi' : ''}; ${d.leaks && d.leaks.startsWith('Found') ? 'leak found, see squawk' : 'no leaks'}.`,
+    `Work performed IAW Superior SVMM01 05-20-00 and 72-50-00.`,
+    disc.length ? `Discrepancies: ${disc.join('; ')}.` : 'No discrepancies.',
+    ``, `Signed: ${signer}`
+  ];
+  return lines.join('\n');
+}
+async function viewClose(id) {
+  const data = await get('jobs/' + id);
+  const g = data.job.guide ? await guide(data.job.guide) : { steps: [] };
+  const items = {}; for (const it of data.items) items[it.step_id] = { ...it, data: JSON.parse(it.data || '{}') };
+  const local = JSON.parse(localStorage.getItem(jobLocalKey(id)) || '{}'); Object.assign(items, local);
+  const missing = g.steps.filter(s => !items[s.id] || !items[s.id].result);
+  const status = await get('status');
+  const { all } = collect(g, items);
+  const tachEnd = all.tachEnd || (status.tach && status.tach.value) || '';
+  const signer = who(ME.email);
+  const logtext = data.job.guide === 'oil-change' ? oilLogbook(g, items, data.job, tachEnd, signer) : `${fmtDate(today())}  Tach ${tachEnd}\n${data.job.title}.\n\nSigned: ${signer}`;
+  app.innerHTML = `<h1>Close: ${esc(data.job.title)}</h1>
+    ${missing.length ? `<div class="caution">${missing.length} step(s) not marked: ${missing.map(s => esc(s.title)).join(', ')}. You can still close.</div>` : ''}
+    ${outbox().length ? `<div class="caution">${outbox().length} change(s) waiting to sync. Get a signal first so the report is complete.</div>` : ''}
+    <div class="card"><label>Tach at completion</label><input id="tach" type="number" step="any" value="${esc(tachEnd)}">
+    <label>Mark these due items done today</label>
+    ${status.due.map(d => `<label style="color:var(--ink)"><input type="checkbox" style="width:auto" data-due="${d.id}" ${(g.updatesDueItems || []).includes(d.item) ? 'checked' : ''}> ${esc(d.item)}</label>`).join('')}
+    <label>Logbook entry (edit before closing)</label><textarea id="log" style="min-height:260px">${esc(logtext)}</textarea>
+    <div class="row" style="margin-top:12px"><button id="close">Close job and make report</button><a class="btn sec" href="#/job/${id}">Back</a></div></div>`;
+  $('#close').onclick = async () => {
+    await flush();
+    const due_ids = [...app.querySelectorAll('[data-due]:checked')].map(x => Number(x.dataset.due));
+    const tach_end = $('#tach').value ? Number($('#tach').value) : null;
+    const summary = jobSummary(data.job, g, items, tach_end);
+    await send('POST', `jobs/${id}/close`, { tach_end, due_ids, logbook_text: $('#log').value, summary, date: today(), book: 'engine', signed_by: ME.email }, { queue: false });
+    localStorage.removeItem(jobLocalKey(id));
+    location.hash = '#/report/' + id;
+  };
+}
+function jobSummary(job, g, items, tach) {
+  const { all: d, disc } = collect(g, items);
+  const bits = [`N262MR ${job.title} closed ${fmtDate(today())}${tach ? ' at tach ' + tach : ''} by ${who(ME.email)}.`];
+  if (job.guide === 'oil-change') bits.push(`Filter: ${d.filterFindings || 'n/r'}. Screen: ${d.screenFindings || 'n/r'}. Oil: ${d.oilQts || '?'} qt ${d.oilBrand || ''}.`.replace(/ \./, '.'));
+  bits.push(disc.length ? `Discrepancies: ${disc.join('; ')}.` : 'No discrepancies.');
+  return bits.join(' ');
+}
+async function viewReport(id) {
+  const data = await get('jobs/' + id);
+  const g = data.job.guide ? await guide(data.job.guide) : { steps: [], docs: {} };
+  const items = {}; for (const it of data.items) items[it.step_id] = { ...it, data: JSON.parse(it.data || '{}') };
+  const refs = new Map(); g.steps.forEach(s => s.refs.forEach(r => { if (r.page) refs.set(r.doc + r.label, `${g.docs[r.doc].title}, ${r.label}`); }));
+  const res = { done: '✓ Done', disc: '✗ Discrepancy', na: 'N/A' };
+  app.innerHTML = `<div class="noprint row" style="margin-bottom:10px"><button id="share">Post to Duet</button><button class="sec" onclick="print()">Print / PDF</button><button class="sec" id="copylog">Copy logbook entry</button></div>
+  <div class="report">
+    <h1>N262MR maintenance report</h1>
+    <table><tr><th>Aircraft</th><td>N262MR, Van's RV-7A, S/N 72759, Experimental Amateur-Built. Owner N262MR, LLC.</td></tr>
+    <tr><th>Job</th><td>${esc(data.job.title)} (job ${id})</td></tr>
+    <tr><th>Opened</th><td>${fmtDate(data.job.opened_at)} by ${esc(who(data.job.opened_by))}${data.job.tach_start ? ', tach ' + data.job.tach_start : ''}</td></tr>
+    <tr><th>Closed</th><td>${data.job.closed_at ? fmtDate(data.job.closed_at) + ' by ' + esc(who(data.job.closed_by)) : 'open'}${data.job.tach_end ? ', tach ' + data.job.tach_end : ''}</td></tr>
+    <tr><th>Summary</th><td>${esc(data.job.summary || '')}</td></tr></table>
+    <h2>Steps</h2><table><tr><th>#</th><th>Step</th><th>Result</th><th>Recorded</th><th>By</th></tr>
+    ${g.steps.map((s, i) => { const it = items[s.id] || { data: {} }; const rec = (s.record || []).filter(f => it.data[f.key]).map(f => `${esc(f.label)}: <b>${esc(it.data[f.key])}</b>`).join('<br>');
+      return `<tr><td>${i + 1}</td><td>${esc(s.title)}${it.note ? `<div class="muted small">${esc(it.note)}</div>` : ''}</td><td>${res[it.result] || '—'}</td><td>${rec}</td><td>${it.updated_by ? esc(initials(it.updated_by)) : ''}</td></tr>`; }).join('')}</table>
+    ${data.squawks.length ? `<h2>Squawks</h2><table>${data.squawks.map(q => `<tr><td>${esc(q.title)}</td><td>${q.status}</td><td>${esc(q.resolution || '')}</td></tr>`).join('')}</table>` : ''}
+    ${data.photos.length ? `<h2>Photos</h2><div class="thumbs">${data.photos.map(p => `<img src="/api/photos/${p.id}" style="width:160px;height:120px">`).join('')}</div>` : ''}
+    <h2>Logbook entry</h2><pre class="logtext">${esc(data.job.logbook_text || '')}</pre>
+    <h2>References used</h2><ul>${[...refs.values()].map(r => `<li class="small">${esc(r)}</li>`).join('')}</ul>
+  </div>`;
+  $('#share').onclick = async () => {
+    const text = `${data.job.summary || data.job.title}\n\nLogbook entry:\n${data.job.logbook_text || ''}\n\nReport: ${location.origin}/#/report/${id}`;
+    if (navigator.share) { try { await navigator.share({ title: 'N262MR ' + data.job.title, text }); } catch { } }
+    else { await navigator.clipboard.writeText(text); alert('Summary copied. Paste it into the 262MR Canada channel.'); }
+  };
+  $('#copylog').onclick = async () => { await navigator.clipboard.writeText(data.job.logbook_text || ''); alert('Copied.'); };
+}
+
+async function viewJobs() {
+  const list = await get('jobs');
+  app.innerHTML = `<h1>Jobs</h1>${list.map(j => `<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/${j.status === 'closed' ? 'report' : 'job'}/${j.id}"><div class="spread"><b>${esc(j.title)}</b><span class="chip ${j.status === 'closed' ? 'closed' : 'deferred'}">${j.status}</span></div><div class="muted small">${fmtDate(j.opened_at)} · ${esc(who(j.opened_by))}${j.tach_end ? ' · tach ' + j.tach_end : ''}</div></a>`).join('') || '<p class="muted">No jobs yet.</p>'}`;
+}
+async function viewLogbook() {
+  const list = await get('logbook');
+  app.innerHTML = `<h1>Logbook</h1><p class="muted small">Entries made in this app. The scanned airframe log (2008–2024) is being added.</p>
+  ${list.map(e => `<div class="card"><div class="muted small">${fmtDate(e.date)}${e.tach ? ' · tach ' + e.tach : ''} · ${esc(e.book || '')} · ${esc(who(e.signed_by))}</div><pre class="logtext">${esc(e.text)}</pre>${e.job_id ? `<a href="#/report/${e.job_id}">Report</a>` : ''}</div>`).join('') || '<p class="muted">No entries yet.</p>'}`;
+}
+
+// ---------- router ----------
+async function route() {
+  const h = location.hash.slice(1) || '/';
+  const [path, qs] = h.split('?'); const q = new URLSearchParams(qs || '');
+  const p = path.split('/').filter(Boolean);
+  document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + (p[0] || '') || (p[0] === 'job' && a.getAttribute('href') === '#/jobs') || (p[0] === 'guide' && a.getAttribute('href') === '#/guides')));
+  try {
+    if (!p.length) await viewStatus();
+    else if (p[0] === 'squawks' && p[1] === 'new') viewSquawkNew(q.get('job'));
+    else if (p[0] === 'squawks') await viewSquawks();
+    else if (p[0] === 'squawk') await viewSquawk(p[1]);
+    else if (p[0] === 'due') await viewDueEdit(p[1]);
+    else if (p[0] === 'guides') await viewGuides();
+    else if (p[0] === 'guide') await viewGuide(p[1]);
+    else if (p[0] === 'job') await viewJob(p[1]);
+    else if (p[0] === 'close') await viewClose(p[1]);
+    else if (p[0] === 'report') await viewReport(p[1]);
+    else if (p[0] === 'jobs') await viewJobs();
+    else if (p[0] === 'logbook') await viewLogbook();
+    else app.innerHTML = '<p>Not found.</p>';
+  } catch (e) {
+    app.innerHTML = `<div class="card"><b>Couldn't load.</b><p class="muted">${esc(e.message)}</p><p class="muted small">If you were signed out, reload to sign in again.</p></div>`;
+  }
+  scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+(async () => {
+  netBadge();
+  try { ME = await get('me'); } catch { }
+  await flush();
+  route();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+})();

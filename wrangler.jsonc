@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "n262mr-mx",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "n262mr-mx", "database_id": "REPLACE_WITH_D1_ID", "migrations_dir": "migrations" }
+  ],
+  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "n262mr-mx-photos" }],
+  "vars": {
+    "ALLOWED_EMAILS": "edstratford@gmail.com,joefisa@gmail.com",
+    "USER_NAMES": "{\"edstratford@gmail.com\":\"Ed Stratford\",\"joefisa@gmail.com\":\"Joe Dale\"}",
+    "ACCESS_TEAM_DOMAIN": "REPLACE.cloudflareaccess.com",
+    "ACCESS_AUD": "REPLACE_WITH_ACCESS_APP_AUD"
+  }
+}

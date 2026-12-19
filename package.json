@@ -1,0 +1,11 @@
+{
+  "name": "n262mr-mx",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "db:local": "wrangler d1 migrations apply n262mr-mx --local",
+    "db:remote": "wrangler d1 migrations apply n262mr-mx --remote",
+    "deploy": "wrangler d1 migrations apply n262mr-mx --remote && wrangler deploy"
+  },
+  "devDependencies": { "wrangler": "^4" }
+}
