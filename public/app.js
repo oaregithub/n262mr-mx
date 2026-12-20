@@ -555,12 +555,85 @@ async function viewComplianceEdit(id) {
   };
 }
 
+// ---------- POH ----------
+const POH = { file: '/poh/N262MR_POH_Rev2_DRAFT.pdf', title: "Pilot's Operating Handbook, Revision 2 (draft, Dec 2026)",
+  sections: [['Front matter and log of revisions', 1], ['Section 1 · General', 8], ['Section 2 · Operating limitations (incl. 1 Dec 2026 FAA limitations)', 19], ['Section 3 · Emergency procedures', 39], ['Section 4 · Normal procedures', 67], ['Section 5 · Performance', 82], ['Section 7 · Airplane and systems description', 85]] };
+function viewPOH() {
+  app.innerHTML = `<h1>POH</h1><div class="card"><b>${esc(POH.title)}</b>
+    <p class="muted small">As is: the Rev 2 draft, 102 pages. Sections 6, 8 and 9 are not written yet. Opens in the iPhone/iPad PDF viewer; works offline once opened.</p>
+    <a class="btn" href="${POH.file}" target="_blank">Open the POH</a></div>
+    <h2>Go to a section</h2>${POH.sections.map(([t, p]) => `<a class="card" style="display:block;color:inherit;text-decoration:none" href="${POH.file}#page=${p}" target="_blank"><b>${esc(t)}</b><div class="muted small">PDF page ${p}</div></a>`).join('')}`;
+}
+
+// ---------- flight checklists ----------
+let CHK = null;
+const chkKey = 'n262mr-checklist-state';
+async function viewChecklists(listId) {
+  if (!CHK) CHK = await (await fetch('/checklists.json')).json();
+  const st = JSON.parse(localStorage.getItem(chkKey) || '{}');
+  if (!listId) {
+    app.innerHTML = `<div class="spread"><h1>Checklists</h1><button class="sec sm" id="resetAll">Reset all</button></div>
+      <p class="muted small">${esc(CHK.source)}. Emergency procedures are in the POH, Section 3.</p>
+      ${CHK.lists.map(l => { const items = l.items.filter(i => i.item); const n = items.filter((i, k) => st[l.id + ':' + l.items.indexOf(i)]).length;
+        return `<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/checklists/${l.id}"><div class="spread"><b>${esc(l.title)}</b><span class="chip ${n === items.length ? 'OK' : n ? 'SOON' : 'NONE'}">${n}/${items.length}</span></div></a>`; }).join('')}
+      <div class="row noprint"><a class="btn sec" href="${POH.file}#page=39" target="_blank">Emergency procedures (POH §3)</a></div>`;
+    $('#resetAll').onclick = () => { localStorage.removeItem(chkKey); route(); };
+    return;
+  }
+  const i = CHK.lists.findIndex(l => l.id === listId), l = CHK.lists[i];
+  if (!l) { app.innerHTML = '<p>Not found.</p>'; return; }
+  const next = CHK.lists[i + 1];
+  app.innerHTML = `<div class="spread"><h1>${esc(l.title)}</h1><button class="sec sm" id="reset">Reset</button></div>
+    <div class="card chk">${l.items.map((it, k) => it.sub ? `<div class="chksub">${esc(it.sub)}</div>` : it.note ? `<div class="muted small">${esc(it.note)}</div>`
+      : `<label class="chkrow ${st[l.id + ':' + k] ? 'on' : ''}"><input type="checkbox" data-k="${k}" ${st[l.id + ':' + k] ? 'checked' : ''}><span class="ci">${esc(it.item)}</span><span class="dots"></span><span class="ca">${esc(it.action)}</span></label>`).join('')}</div>
+    <div class="row noprint" style="margin:12px 0"><a class="btn sec" href="#/checklists">All checklists</a>${next ? `<a class="btn" href="#/checklists/${next.id}">Next: ${esc(next.title)} →</a>` : ''}</div>`;
+  app.querySelectorAll('[data-k]').forEach(cb => cb.onchange = () => {
+    const s2 = JSON.parse(localStorage.getItem(chkKey) || '{}'); const key = l.id + ':' + cb.dataset.k;
+    if (cb.checked) s2[key] = 1; else delete s2[key]; localStorage.setItem(chkKey, JSON.stringify(s2)); cb.closest('label').classList.toggle('on', cb.checked);
+  });
+  $('#reset').onclick = () => { const s2 = JSON.parse(localStorage.getItem(chkKey) || '{}'); Object.keys(s2).filter(k => k.startsWith(l.id + ':')).forEach(k => delete s2[k]); localStorage.setItem(chkKey, JSON.stringify(s2)); route(); };
+}
+
+// ---------- LLC documents ----------
+const DOC_CATS = ['LLC formation and agreements', 'Ownership and registration', 'Insurance', 'Airworthiness and FAA', 'Tax and finance', 'Other'];
+async function viewLLC() {
+  const docs = await get('docs').catch(() => []);
+  const by = {}; docs.forEach(d => (by[d.category] = by[d.category] || []).push(d));
+  app.innerHTML = `<div class="spread"><h1>N262MR, LLC</h1><a class="btn" href="#/llc-add">Add document</a></div>
+    <div class="card small">Owner of N262MR (RV-7A, S/N 72759). Members: Ed Stratford and Joe Dale. Documents here are stored privately in the app's Cloudflare storage, visible only to the two of you.</div>
+    ${DOC_CATS.filter(c => by[c]).map(c => `<h2>${esc(c)}</h2>${by[c].map(d => `<div class="card"><div class="spread"><a href="/api/docs/${d.id}" target="_blank"><b>${esc(d.title)}</b></a><span class="muted small">${d.doc_date ? fmtDate(d.doc_date) : ''}</span></div>
+      ${d.notes ? `<div class="small">${esc(d.notes)}</div>` : ''}<div class="muted small">${esc(d.filename || '')} · ${Math.round((d.size || 0) / 1024)} KB · added ${fmtDate(d.created_at)} by ${esc(who(d.created_by))} · <a href="#" data-del="${d.id}">delete</a></div></div>`).join('')}`).join('')
+      || '<p class="muted">No documents yet. Tap Add document to upload the operating agreement, bill of sale, EIN letter, registration and insurance.</p>'}`;
+  app.querySelectorAll('[data-del]').forEach(a => a.onclick = async e => { e.preventDefault(); if (!confirm('Delete this document from the app?')) return; await send('DELETE', 'docs/' + a.dataset.del, {}, { queue: false }); route(); });
+}
+function viewLLCAdd() {
+  app.innerHTML = `<h1>Add LLC document</h1><div class="card">
+    <label>File(s)</label><input type="file" id="d_file" multiple>
+    <label>Category</label><select id="d_cat">${DOC_CATS.map(c => `<option>${esc(c)}</option>`).join('')}</select>
+    <label>Title (blank = file name)</label><input id="d_title">
+    <label>Document date</label><input id="d_date" type="date">
+    <label>Notes</label><input id="d_notes">
+    <div class="row" style="margin-top:12px"><button id="up">Upload</button><a class="btn sec" href="#/llc">Cancel</a></div><div id="d_msg" class="muted small"></div></div>`;
+  $('#up').onclick = async () => {
+    const files = [...$('#d_file').files]; if (!files.length) return alert('Choose a file.');
+    if (!navigator.onLine) return alert('Uploading needs a signal.');
+    for (const [n, f] of files.entries()) {
+      $('#d_msg').textContent = `Uploading ${n + 1} of ${files.length}: ${f.name}`;
+      const title = files.length === 1 && $('#d_title').value.trim() ? $('#d_title').value.trim() : f.name.replace(/\.[a-z0-9]+$/i, '');
+      const qs = new URLSearchParams({ title, category: $('#d_cat').value, filename: f.name }); if ($('#d_date').value) qs.set('date', $('#d_date').value); if ($('#d_notes').value) qs.set('notes', $('#d_notes').value);
+      const r = await fetch('/api/docs?' + qs, { method: 'POST', headers: { 'content-type': f.type || 'application/octet-stream' }, body: f });
+      if (!r.ok) return alert('Upload failed: ' + r.status + ' ' + f.name);
+    }
+    location.hash = '#/llc';
+  };
+}
+
 // ---------- router ----------
 async function route() {
   const h = location.hash.slice(1) || '/';
   const [path, qs] = h.split('?'); const q = new URLSearchParams(qs || '');
   const p = path.split('/').filter(Boolean);
-  document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + (p[0] || '') || (p[0] === 'job' && a.getAttribute('href') === '#/jobs') || ((p[0] === 'guide' || (p[0] || '').startsWith('compliance')) && a.getAttribute('href') === '#/guides') || (p[0] && p[0].startsWith('logbook') && a.getAttribute('href') === '#/logbook')));
+  document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + (p[0] || '') || (p[0] === 'job' && a.getAttribute('href') === '#/jobs') || ((p[0] === 'guide' || (p[0] || '').startsWith('compliance')) && a.getAttribute('href') === '#/guides') || (p[0] && p[0].startsWith('logbook') && a.getAttribute('href') === '#/logbook') || (p[0] === 'llc-add' && a.getAttribute('href') === '#/llc')));
   try {
     if (!p.length) await viewStatus();
     else if (p[0] === 'squawks' && p[1] === 'new') viewSquawkNew(q.get('job'));
@@ -575,6 +648,10 @@ async function route() {
     else if (p[0] === 'jobs') await viewJobs();
     else if (p[0] === 'logbook') await viewLogbook();
     else if (p[0] === 'compliance') await viewCompliance();
+    else if (p[0] === 'poh') viewPOH();
+    else if (p[0] === 'checklists') await viewChecklists(p[1]);
+    else if (p[0] === 'llc') await viewLLC();
+    else if (p[0] === 'llc-add') viewLLCAdd();
     else if (p[0] === 'compliance-edit') await viewComplianceEdit(p[1]);
     else if (p[0] === 'logbook-new') await viewLogEdit(null);
     else if (p[0] === 'logbook-edit') await viewLogEdit(p[1]);

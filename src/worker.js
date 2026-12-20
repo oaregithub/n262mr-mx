@@ -231,6 +231,31 @@ async function api(request, env, url, email) {
     }
   }
 
+  if (res === 'docs') {
+    if (m === 'GET' && !id) return json((await db.prepare('SELECT * FROM docs ORDER BY category, doc_date DESC, title').all()).results);
+    if (m === 'POST' && !id) {
+      const sp = url.searchParams, ct = request.headers.get('content-type') || 'application/octet-stream';
+      const title = sp.get('title'); if (!title) return json({ error: 'title required' }, 400);
+      const key = `docs/${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
+      const buf = await request.arrayBuffer();
+      await env.PHOTOS.put(key, buf, { httpMetadata: { contentType: ct } });
+      const r = await db.prepare('INSERT INTO docs (category,title,doc_date,notes,r2_key,filename,content_type,size,created_at,created_by) VALUES (?,?,?,?,?,?,?,?,?,?)')
+        .bind(sp.get('category') || 'Other', title, sp.get('date') || null, sp.get('notes') || null, key, sp.get('filename') || null, ct, buf.byteLength, now(), email).run();
+      return json({ id: r.meta.last_row_id });
+    }
+    if (m === 'GET' && id) {
+      const d = await db.prepare('SELECT * FROM docs WHERE id=?').bind(id).first();
+      const obj = d && await env.PHOTOS.get(d.r2_key);
+      if (!obj) return new Response('not found', { status: 404 });
+      return new Response(obj.body, { headers: { 'content-type': d.content_type || 'application/octet-stream', 'content-disposition': `inline; filename="${(d.filename || 'document').replace(/"/g, '')}"`, 'cache-control': 'private, max-age=86400' } });
+    }
+    if (m === 'DELETE' && id) {
+      const d = await db.prepare('SELECT * FROM docs WHERE id=?').bind(id).first();
+      if (d) { await env.PHOTOS.delete(d.r2_key); await db.prepare('DELETE FROM docs WHERE id=?').bind(id).run(); }
+      return json({ ok: true });
+    }
+  }
+
   if (res === 'compliance') {
     const cols = ['type', 'doc_id', 'date_posted', 'applies_to', 'subject', 'summary', 'link', 'applies', 'status', 'recurring',
       'date_complied', 'tach', 'method', 'logbook_ref', 'performed_by', 'what_to_check', 'source'];

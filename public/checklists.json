@@ -1,0 +1,830 @@
+{
+ "title": "N262MR checklists",
+ "source": "Ed's N262MR_Checklists_Jan2024.docx (checklist date 29 Jan 2024), as written",
+ "lists": [
+  {
+   "title": "Preflight",
+   "items": [
+    {
+     "item": "ARROW Docs",
+     "action": "PRESENT"
+    },
+    {
+     "item": "ForeFlight/Nav Docs",
+     "action": "PRESENT"
+    },
+    {
+     "item": "Fire Extinguisher",
+     "action": "FULL"
+    },
+    {
+     "item": "Mags",
+     "action": "OFF"
+    },
+    {
+     "item": "Avionics",
+     "action": "OFF"
+    },
+    {
+     "item": "Master",
+     "action": "ON"
+    },
+    {
+     "item": "Lights",
+     "action": "CHECK"
+    },
+    {
+     "item": "Pitot Heat",
+     "action": "CHECK"
+    },
+    {
+     "item": "Master",
+     "action": "OFF"
+    },
+    {
+     "sub": "Empennage"
+    },
+    {
+     "item": "Lft Static Port",
+     "action": "INSPECT"
+    },
+    {
+     "item": "Tail Tiedown",
+     "action": "REMOVE"
+    },
+    {
+     "item": "Stab Linkages",
+     "action": "INSPECT"
+    },
+    {
+     "item": "Rt Static Port",
+     "action": "INSPECT"
+    },
+    {
+     "sub": "Right Wing"
+    },
+    {
+     "item": "Flaps",
+     "action": "INSPECT"
+    },
+    {
+     "item": "Aileron",
+     "action": "INSPECT"
+    },
+    {
+     "item": "Nav/Strobe lts",
+     "action": "INSPECT"
+    },
+    {
+     "item": "Lndg Lt",
+     "action": "INSPECT"
+    },
+    {
+     "item": "Tie Down",
+     "action": "REMOVE"
+    },
+    {
+     "item": "Tire",
+     "action": "INSPECT"
+    },
+    {
+     "item": "Wheel Pant",
+     "action": "SECURE"
+    },
+    {
+     "item": "Chock",
+     "action": "REMOVE"
+    },
+    {
+     "item": "Fuel Level",
+     "action": "RECORD"
+    },
+    {
+     "item": "Fuel Draining",
+     "action": "INSPECT"
+    },
+    {
+     "sub": "Nose"
+    },
+    {
+     "item": "Prop/Spn",
+     "action": "INSPECT"
+    },
+    {
+     "item": "Cwl Screws",
+     "action": "SECURE"
+    },
+    {
+     "item": "Air Inlets",
+     "action": "CLEAR"
+    },
+    {
+     "item": "Oil Level",
+     "action": "4.5 QTS +"
+    },
+    {
+     "item": "Tire",
+     "action": "INSPECT"
+    },
+    {
+     "item": "Wheel Pant",
+     "action": "SECURE"
+    },
+    {
+     "item": "Chock",
+     "action": "REMOVE"
+    },
+    {
+     "sub": "Left Wing"
+    },
+    {
+     "item": "Fuel Draining",
+     "action": "INSPECT"
+    },
+    {
+     "item": "Tire",
+     "action": "INSPECT"
+    },
+    {
+     "item": "Wheel Pant",
+     "action": "SECURE"
+    },
+    {
+     "item": "Chock",
+     "action": "REMOVE"
+    },
+    {
+     "item": "Fuel Level",
+     "action": "RECORD"
+    },
+    {
+     "item": "Pitot Cover",
+     "action": "REMOVE"
+    },
+    {
+     "item": "Tiedown",
+     "action": "REMOVE"
+    },
+    {
+     "item": "Lndg Lt",
+     "action": "INSPECT"
+    },
+    {
+     "item": "Nav/Strobe Lt",
+     "action": "INSPECT"
+    },
+    {
+     "item": "Aileron",
+     "action": "INSPECT"
+    },
+    {
+     "item": "Flaps",
+     "action": "INSPECT"
+    },
+    {
+     "item": "Weight and Balance",
+     "action": "COMPUTE"
+    }
+   ],
+   "id": "preflight"
+  },
+  {
+   "title": "Engine Start",
+   "items": [
+    {
+     "item": "Parking Brake",
+     "action": "SET"
+    },
+    {
+     "item": "Circuit Breakers",
+     "action": "IN"
+    },
+    {
+     "item": "STBY BATT",
+     "action": "ON"
+    },
+    {
+     "item": "CO Detector",
+     "action": "ON"
+    },
+    {
+     "item": "Seat Belts",
+     "action": "SECURE"
+    },
+    {
+     "item": "Passenger Brief",
+     "action": "COMPLETE"
+    },
+    {
+     "item": "Tach & Hobbs",
+     "action": "RECORD"
+    },
+    {
+     "item": "EFIS Voltage Bus 2",
+     "action": "> 11.8"
+    },
+    {
+     "item": "Fuel Selector",
+     "action": "LEFT"
+    },
+    {
+     "item": "Avionics and E-",
+     "action": "OFF"
+    },
+    {
+     "item": "Prop",
+     "action": "CLEAR"
+    },
+    {
+     "item": "Mags",
+     "action": "LEFT"
+    },
+    {
+     "item": "Master-ALT/BATT",
+     "action": "ON"
+    },
+    {
+     "item": "Nav Lts",
+     "action": "ON"
+    },
+    {
+     "item": "Oil Pressure",
+     "action": "\u201c0\u201d"
+    },
+    {
+     "item": "Throttle/Prop/Mixture/Bypass",
+     "action": "3/8\u201d/HI/CUT/IN"
+    },
+    {
+     "item": "Engine",
+     "action": "PRIME & START"
+    },
+    {
+     "sub": "(For more detail, see POH)"
+    },
+    {
+     "item": "Oil Pressure",
+     "action": "50-70 PSI"
+    },
+    {
+     "item": "Mags",
+     "action": "BOTH"
+    },
+    {
+     "item": "Avionics 1&2",
+     "action": "ON"
+    },
+    {
+     "item": "Oil Temp",
+     "action": "AMBIENT"
+    },
+    {
+     "item": "Throttle",
+     "action": "1000 RPM"
+    },
+    {
+     "item": "Fuel Pump",
+     "action": "OFF (on if hot)"
+    },
+    {
+     "item": "Main & Bkp Volts",
+     "action": "13-14.5V"
+    },
+    {
+     "item": "Amps",
+     "action": "<20 / drpng"
+    },
+    {
+     "item": "Mixture",
+     "action": "LEAN"
+    },
+    {
+     "item": "Foreflight recording",
+     "action": "START"
+    },
+    {
+     "item": "Fuel Total",
+     "action": "SET"
+    },
+    {
+     "sub": "Pre-Taxi"
+    },
+    {
+     "item": "Flaps",
+     "action": "UP"
+    },
+    {
+     "item": "Cowl Flap",
+     "action": "OPEN"
+    },
+    {
+     "item": "Radio",
+     "action": "CHECK"
+    },
+    {
+     "item": "Transponder",
+     "action": "CHECK"
+    },
+    {
+     "item": "AWOS",
+     "action": "Record"
+    },
+    {
+     "item": "Altimeters (PFD, G5)",
+     "action": "SET"
+    },
+    {
+     "item": "PFD & MFD",
+     "action": "SETUP"
+    },
+    {
+     "item": "Flight Plan",
+     "action": "REVIEW"
+    },
+    {
+     "item": "Lights",
+     "action": "AS NEEDED"
+    },
+    {
+     "item": "Vents",
+     "action": "ADJUST"
+    },
+    {
+     "item": "Airport Diagram",
+     "action": "OUT"
+    }
+   ],
+   "id": "engine-start"
+  },
+  {
+   "title": "Taxi",
+   "items": [
+    {
+     "item": "Taxi Clearance",
+     "action": "GET/BRIEF"
+    },
+    {
+     "item": "Brakes",
+     "action": "CHECK"
+    },
+    {
+     "item": "Slip Indicator",
+     "action": "CHECK"
+    },
+    {
+     "item": "Compass & HSI (PFD, G5)",
+     "action": "CHECK"
+    }
+   ],
+   "id": "taxi"
+  },
+  {
+   "title": "Run-Up",
+   "items": [
+    {
+     "item": "Brakes",
+     "action": "SET"
+    },
+    {
+     "item": "Flight Controls",
+     "action": "FREE/CORRECT"
+    },
+    {
+     "item": "Altimeters (PFD, G5)",
+     "action": "CHECK"
+    },
+    {
+     "item": "Fuel Selector",
+     "action": "RIGHT"
+    },
+    {
+     "item": "Fuel Timer",
+     "action": "START"
+    },
+    {
+     "item": "Trim",
+     "action": "NEUTRAL"
+    },
+    {
+     "item": "Throttle",
+     "action": "1650 RPM"
+    },
+    {
+     "item": "Mixture",
+     "action": "LEAN (ROP 17)"
+    },
+    {
+     "item": "Mags",
+     "action": "<125 drop <50 df"
+    },
+    {
+     "item": "Voltage",
+     "action": "13.5-14.5"
+    },
+    {
+     "item": "Amps",
+     "action": "Falling/1-3"
+    },
+    {
+     "item": "Prop",
+     "action": "CYCLE"
+    },
+    {
+     "item": "Engine Guages",
+     "action": "CHECK"
+    },
+    {
+     "item": "Throttle",
+     "action": "IDLE"
+    },
+    {
+     "item": "Throttle",
+     "action": "1000 RPM"
+    },
+    {
+     "item": "Oil Temp",
+     "action": "> 100F"
+    },
+    {
+     "item": "Autopilot",
+     "action": "CHECK"
+    },
+    {
+     "item": "Backup Instrument",
+     "action": "CHECK"
+    },
+    {
+     "item": "Runway Heading",
+     "action": "SET"
+    },
+    {
+     "item": "Altitude",
+     "action": "SET"
+    },
+    {
+     "item": "Flight Plan",
+     "action": "SET LEG"
+    },
+    {
+     "item": "Parking Brake",
+     "action": "OFF"
+    }
+   ],
+   "id": "run-up"
+  },
+  {
+   "title": "Pre-Takeoff",
+   "items": [
+    {
+     "item": "Canopy",
+     "action": "CLOSED"
+    },
+    {
+     "item": "Xponder",
+     "action": "ON, SET"
+    },
+    {
+     "item": "Strobes",
+     "action": "ON"
+    },
+    {
+     "item": "Flaps",
+     "action": "10/as desired"
+    },
+    {
+     "item": "Time",
+     "action": "CHECK"
+    },
+    {
+     "item": "Fuel Pump",
+     "action": "ON"
+    },
+    {
+     "item": "Mixture",
+     "action": "Rich for Alttd"
+    }
+   ],
+   "id": "pre-takeoff"
+  },
+  {
+   "title": "Takeoff",
+   "items": [
+    {
+     "item": "Airspd, Guages",
+     "action": "Check"
+    },
+    {
+     "item": "61 KIAS",
+     "action": "ROTATE"
+    },
+    {
+     "item": "Climb",
+     "action": "90-95"
+    }
+   ],
+   "id": "takeoff"
+  },
+  {
+   "title": "Climb",
+   "items": [
+    {
+     "item": "Flaps",
+     "action": "RETRACT"
+    },
+    {
+     "item": "Fuel Pump",
+     "action": "OFF"
+    },
+    {
+     "item": "Fuel Pressure",
+     "action": "~24-27 PSI"
+    },
+    {
+     "item": "Speed",
+     "action": "109-125 KIAS"
+    },
+    {
+     "item": "Throttle",
+     "action": "25\u201d / FULL"
+    },
+    {
+     "item": "Power",
+     "action": "< 75%"
+    },
+    {
+     "item": "Cowl Flap",
+     "action": "AS NEEDED"
+    },
+    {
+     "item": "Mixture",
+     "action": "LEAN OUT"
+    }
+   ],
+   "id": "climb"
+  },
+  {
+   "title": "Cruise",
+   "items": [
+    {
+     "item": "Throttle",
+     "action": "18\u201d-23\u201d"
+    },
+    {
+     "item": "Prop",
+     "action": "2200-2500"
+    },
+    {
+     "item": "Cowl Flap",
+     "action": "CLOSED"
+    },
+    {
+     "item": "Trim",
+     "action": "ADJUST"
+    },
+    {
+     "item": "Mixture",
+     "action": "LEAN OUT"
+    },
+    {
+     "item": "Fuel Remaining",
+     "action": "CHECK"
+    },
+    {
+     "item": "Fuel Timer",
+     "action": "CONFIRM"
+    },
+    {
+     "item": "12V",
+     "action": "AS NEEDED"
+    }
+   ],
+   "id": "cruise"
+  },
+  {
+   "title": "Pre-Maneuvers",
+   "items": [
+    {
+     "item": "Lights",
+     "action": "ON"
+    },
+    {
+     "item": "Prop",
+     "action": "FULL"
+    },
+    {
+     "item": "Trim",
+     "action": "ADJUST"
+    },
+    {
+     "item": "Mixture",
+     "action": "ADJUST"
+    },
+    {
+     "item": "Cowl Flap",
+     "action": "AS NEEDED"
+    },
+    {
+     "item": "Clearing Turns",
+     "action": "PERFORM"
+    }
+   ],
+   "id": "pre-maneuvers"
+  },
+  {
+   "title": "Descent",
+   "items": [
+    {
+     "item": "Throttle",
+     "action": "As reqd"
+    },
+    {
+     "item": "Prop",
+     "action": "As reqd"
+    },
+    {
+     "item": "Trim",
+     "action": "ADJUST"
+    },
+    {
+     "item": "Mixture",
+     "action": "ENRICH"
+    },
+    {
+     "item": "Pitot Heat",
+     "action": "AS NEEDED"
+    },
+    {
+     "item": "Approach",
+     "action": "BRIEF"
+    }
+   ],
+   "id": "descent"
+  },
+  {
+   "title": "Approach Brief",
+   "items": [
+    {
+     "item": "ATIS",
+     "action": "GET"
+    },
+    {
+     "item": "Approach",
+     "action": "BUILD"
+    },
+    {
+     "item": "Checklist",
+     "action": "PLAN"
+    }
+   ],
+   "id": "approach-brief"
+  },
+  {
+   "title": "Pre-Landing",
+   "items": [
+    {
+     "item": "Lndg/Taxi Lights",
+     "action": "ON"
+    },
+    {
+     "item": "12V Power",
+     "action": "OFF"
+    },
+    {
+     "item": "Fuel Selector",
+     "action": "FULLEST TANK"
+    },
+    {
+     "item": "Mixture",
+     "action": "RICH for Alttd"
+    },
+    {
+     "item": "Prop",
+     "action": "MAX IN"
+    },
+    {
+     "item": "Boost Pump",
+     "action": "ON"
+    },
+    {
+     "item": "Flaps",
+     "action": "AS DESIRED"
+    }
+   ],
+   "id": "pre-landing"
+  },
+  {
+   "title": "Landing",
+   "items": [
+    {
+     "item": "Downwind",
+     "action": "~90 KIAS ~14\u201d\n1st FLAPS"
+    },
+    {
+     "item": "Abeam Numbers",
+     "action": "2nd FLAPS"
+    },
+    {
+     "item": "Base",
+     "action": "~80 KIAS"
+    },
+    {
+     "item": "Final",
+     "action": "3rd FLAPS\n~70 KIAS"
+    }
+   ],
+   "id": "landing"
+  },
+  {
+   "title": "After Landing",
+   "items": [
+    {
+     "item": "Flaps",
+     "action": "UP"
+    },
+    {
+     "item": "Cowl Flap",
+     "action": "OPEN"
+    },
+    {
+     "item": "Strobes",
+     "action": "OFF /AS RQD"
+    },
+    {
+     "item": "Fuel Pump",
+     "action": "AS NEEDED"
+    },
+    {
+     "item": "Pitot Heat",
+     "action": "OFF"
+    },
+    {
+     "item": "Flight Plan",
+     "action": "CLOSE"
+    },
+    {
+     "item": "Airport Diagram",
+     "action": "OUT"
+    }
+   ],
+   "id": "after-landing"
+  },
+  {
+   "title": "Shutdown",
+   "items": [
+    {
+     "item": "Parking Brake",
+     "action": "SET"
+    },
+    {
+     "item": "Flaps",
+     "action": "DOWN"
+    },
+    {
+     "item": "Throttle",
+     "action": "1000 RPM"
+    },
+    {
+     "item": "Avionics & E-",
+     "action": "OFF"
+    },
+    {
+     "item": "Mixture",
+     "action": "CUTOFF"
+    },
+    {
+     "item": "Fuel Bypass",
+     "action": "BYPASS"
+    },
+    {
+     "item": "Fuel Selector",
+     "action": "OFF"
+    },
+    {
+     "item": "Mags",
+     "action": "OFF"
+    },
+    {
+     "item": "Master & ALT",
+     "action": "OFF"
+    },
+    {
+     "item": "Tach & Hobbs",
+     "action": "RECORD"
+    },
+    {
+     "item": "Fuel Remaining",
+     "action": "RECORD"
+    },
+    {
+     "item": "CO Detector",
+     "action": "OFF"
+    },
+    {
+     "item": "STBY BATT",
+     "action": "OFF"
+    }
+   ],
+   "id": "shutdown"
+  }
+ ]
+}
