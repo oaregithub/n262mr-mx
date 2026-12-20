@@ -115,6 +115,8 @@ async function warmOffline() {
   try {
     const [, , jobs, logbook] = await Promise.all([get('status'), get('squawks'), get('jobs'), get('logbook'), get('compliance'), get('docs')]);
     for (const j of jobs.slice(0, 40)) await get('jobs/' + j.id).catch(() => { });
+    await keepRecentFlights(await get('flights').catch(() => []), true);
+    await get('trends').catch(() => { });
     const photoIds = logbook.flatMap(e => (e.photos || []).map(p => p.id));
     for (const id of photoIds) await fetch('/api/photos/' + id).catch(() => { });
     localStorage.setItem('n262mr-warm', today());
@@ -139,6 +141,7 @@ async function viewStatus() {
       <button class="tachbtn" id="setTach">Update tach</button></div></div>
       ${s.tach ? `<div class="muted small">Tach set ${fmtDate(s.tach.updated_at)} by ${esc(who(s.tach.updated_by))}</div>` : ''}
     </div>
+    <div id="trendline"></div>
     <div class="muted small noprint" id="offline" style="margin:-4px 0 10px">${offlineText()}</div>
     ${s.openJobs.length ? `<h2>Jobs in progress</h2>${s.openJobs.map(j => `<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/job/${j.id}"><b>${esc(j.title)}</b> <span class="muted small">opened ${fmtDate(j.opened_at)} by ${esc(who(j.opened_by))}</span></a>`).join('')}` : ''}
     <div class="row noprint" style="margin:12px 0"><button id="startOil">Start oil change</button><button class="sec" id="startCI">Start condition inspection</button><a class="btn sec" href="#/compliance">SB / AD review</a><a class="btn sec" href="#/squawks/new">New squawk</a><a class="btn sec" href="#/flights">Flights (EFIS log)</a></div>
@@ -147,6 +150,8 @@ async function viewStatus() {
       <div class="small" style="margin-top:4px">${d.c.nextDate ? `Due ${fmtDate(d.c.nextDate)} (${d.c.days} days)` : ''}${d.c.nextDate && d.c.nextTach != null ? ' · ' : ''}${d.c.nextTach != null ? `Due at ${d.c.nextTach.toFixed(1)} tach (${d.c.hrs != null ? d.c.hrs.toFixed(1) + ' hr' : '?'})` : ''}</div>
       <div class="muted small">Last done ${fmtDate(d.last_date) || '—'}${d.last_tach != null ? ' at ' + d.last_tach : ''}${d.notes ? ' · ' + esc(d.notes) : ''} <a href="#/due/${d.id}">edit</a></div></div>`).join('')}
     ${s.squawks.length ? `<h2>Open squawks</h2>${s.squawks.map(squawkCard).join('')}` : ''}`;
+  get('trends').then(t => { const a = (t.findings || []).filter(f => f.level === 'alert').length, w = (t.findings || []).filter(f => f.level === 'watch').length, el = $('#trendline');
+    if (el) el.innerHTML = `<a class="card" style="display:block;color:inherit;text-decoration:none;border-left:5px solid ${a ? 'var(--over)' : w ? 'var(--soon)' : 'var(--ok)'}" href="#/trends"><b>${a ? '⛔' : w ? '⚠️' : '✅'} Engine trends</b> <span class="small">${a ? a + ' alert' + (a > 1 ? 's' : '') : ''}${a && w ? ' · ' : ''}${w ? w + ' to watch' : ''}${!a && !w ? 'nothing to watch' : ''} · ${t.flights} flight${t.flights === 1 ? '' : 's'} analysed</span></a>`; }).catch(() => { });
   $('#setTach').onclick = async () => {
     const v = await numPad('Current tach', tach); if (v == null) return;
     await send('PUT', 'tach', { value: v }); route();
@@ -703,6 +708,23 @@ function summarizeFlight(s) {
   return { start_utc: iso(s[0].ms), end_utc: iso(s[s.length - 1].ms), date: localDate(s[0].ms), duration_min: Math.round((s[s.length - 1].ms - s[0].ms) / 600) / 100,
     air_min: air.length ? Math.round((air[air.length - 1].ms - air[0].ms) / 600) / 100 : 0, hobbs_start: h0[0] ?? null, hobbs_end: h0.length ? h0[h0.length - 1] : null, summary, series, track };
 }
+// Only the most recent 2 flight hours of detailed flight data stay on the device; older flights load from Cloudflare when opened.
+const KEEP_FLIGHT_MIN = 120;
+async function keepRecentFlights(list, warm) {
+  const keep = new Set(); let t = 0;
+  for (const f of [...list].sort((a, b) => b.start_utc < a.start_utc ? -1 : 1)) { if (t >= KEEP_FLIGHT_MIN) break; keep.add(String(f.id)); t += f.duration_min || 0; }
+  for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); const m = k && k.match(/^n262mr-cache:flights\/(\d+)$/); if (m && !keep.has(m[1])) localStorage.removeItem(k); }
+  if (warm) for (const id of keep) if (!localStorage.getItem(cacheKey('flights/' + id))) await get('flights/' + id).catch(() => { });
+  return keep;
+}
+async function sha256hex(buf) { const h = await crypto.subtle.digest('SHA-256', buf); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+async function backupRaw(file) {
+  if (!navigator.onLine) return 'offline';
+  const buf = await file.arrayBuffer(), sha = await sha256hex(buf);
+  const r = await fetch('/api/flightfiles?' + new URLSearchParams({ name: file.name, sha }), { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: buf });
+  if (!r.ok) throw new Error(r.status + ' ' + await r.text());
+  return (await r.json()).existed ? 'existed' : 'saved';
+}
 function localDate(ms) { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 const fmtTime = iso => iso ? new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
 const hm = min => min == null ? '—' : `${Math.floor(min / 60)}:${String(Math.round(min % 60)).padStart(2, '0')}`;
@@ -716,31 +738,36 @@ function overText(o) {
 }
 async function viewFlights() {
   const list = await get('flights').catch(() => []);
+  const keep = await keepRecentFlights(list, false);
   const fl = list.map(f => ({ ...f, s: typeof f.summary === 'string' ? JSON.parse(f.summary || '{}') : (f.summary || {}) }));
   const trend = [...fl].reverse().slice(-30);
-  app.innerHTML = `<div class="spread"><h1>Flights (EFIS log)</h1><a class="btn" href="#/flights-import">Import flight log</a></div>
-    <p class="muted small">From the GRT Horizon's "GRT Flight Data Log.csv" on its USB stick. Limits flagged from the POH: CHT 400°F desired / 450°F max, oil 250°F max, oil pressure 25–95 psi, 2700 RPM.</p>
+  app.innerHTML = `<div class="spread"><h1>Flights (EFIS log)</h1><div class="row"><a class="btn sec" href="#/trends">Engine trends</a><a class="btn" href="#/flights-import">Import flight log</a></div></div>
+    <p class="muted small">From the GRT Horizon's "GRT Flight Data Log.csv" on its USB stick. The most recent 2 flight hours are kept on this device for offline use; every flight and every original log file is stored in Cloudflare. <a href="#/flightfiles">Original log files</a>. Limits flagged from the POH: CHT 400°F desired / 450°F max, oil 250°F max, oil pressure 25–95 psi, 2700 RPM.</p>
     ${trend.length > 1 ? `<div class="card"><b>Engine trend, last ${trend.length} flights</b>${lineChart({ x: trend.map((f, i) => i), lines: [
       { name: 'Hottest CHT', v: trend.map(f => Math.max(...(f.s.cht_max || []).filter(v => v != null))), color: '#c0392b' },
       { name: 'Max oil temp', v: trend.map(f => f.s.oilT_max), color: '#e09f1f' }], refs: [[400, 'CHT 400'], [250, 'oil 250']], xlab: trend.map(f => fmtDate(f.date)), unit: '°F' })}</div>` : ''}
     ${fl.map(f => { const o = overText(f.s.over); return `<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/flight/${f.id}">
-      <div class="spread"><b>${fmtDate(f.date)} · ${fmtTime(f.start_utc)}</b><span class="muted small">${hm(f.air_min)} airborne · ${hm(f.duration_min)} engine</span></div>
+      <div class="spread"><b>${fmtDate(f.date)} · ${fmtTime(f.start_utc)}</b><span class="muted small">${hm(f.air_min)} airborne · ${hm(f.duration_min)} engine${keep.has(String(f.id)) ? ' · 📱 on device' : ''}</span></div>
       <div class="small">Hobbs ${f.hobbs_start ?? '—'} → ${f.hobbs_end ?? '—'} · CHT max ${Math.max(...(f.s.cht_max || [0]).filter(v => v != null))}°F · oil ${f.s.oilT_max ?? '—'}°F · ${f.s.fuel_used != null ? f.s.fuel_used + ' gal used' : ''} · ${f.s.alt_max ?? '—'} ft max</div>
       ${o ? `<div class="small" style="color:var(--over);font-weight:700">⚠️ ${esc(o)}</div>` : ''}</a>`; }).join('') || '<p class="muted">No flights yet. Tap Import flight log.</p>'}`;
 }
 function viewFlightsImport() {
   app.innerHTML = `<h1>Import flight log</h1><div class="card">
-    <ol class="small"><li>Pull the USB stick from the EFIS and plug it into the iPad or iPhone.</li><li>Tap Choose file and pick <b>GRT Flight Data Log.csv</b> on the stick.</li><li>The file keeps every flight since it was last cleared. Flights already in the app are skipped.</li></ol>
-    <input type="file" id="f_csv" accept=".csv,text/csv,text/comma-separated-values">
+    <ol class="small"><li>Pull the USB stick from the EFIS and plug it into the iPad or iPhone.</li><li>Tap Choose file and pick <b>GRT Flight Data Log.csv</b> on the stick.</li><li>The file keeps every flight since it was last cleared. Flights already in the app are skipped.</li><li>The original file is also backed up to Cloudflare storage at full resolution. GRT demo recordings (DEMO-*.LOG) are backed up too, but not read.</li></ol>
+    <input type="file" id="f_csv" accept=".csv,.log,.LOG,text/csv,text/comma-separated-values,application/octet-stream">
     <p id="f_msg" class="small"></p><div id="f_prev"></div></div>`;
   $('#f_csv').onchange = async () => {
     const file = $('#f_csv').files[0]; if (!file) return;
-    $('#f_msg').textContent = `Reading ${file.name} (${Math.round(file.size / 1024)} KB)…`;
+    $('#f_msg').textContent = `Backing up ${file.name} (${Math.round(file.size / 1024)} KB)…`;
+    let bk; try { bk = await backupRaw(file); } catch (e) { bk = 'failed: ' + e.message; }
+    const bkText = bk === 'saved' ? '✅ Original file backed up to Cloudflare.' : bk === 'existed' ? '✅ This exact file is already backed up.' : bk === 'offline' ? '⚠️ No signal: the original file was not backed up. Import it again with a signal.' : '⚠️ Backup ' + bk;
+    if (/\.log$/i.test(file.name)) { $('#f_msg').textContent = bkText + ' (Demo recordings are stored but not read.)'; return; }
+    $('#f_msg').textContent = 'Reading…';
     let flights; try { flights = parseGRT(await file.text()); } catch (e) { $('#f_msg').textContent = 'Could not read this file: ' + e.message; return; }
-    if (!flights.length) { $('#f_msg').textContent = 'No flights with the engine running were found in this file.'; return; }
+    if (!flights.length) { $('#f_msg').textContent = bkText + ' No flights with the engine running were found in this file.'; return; }
     const have = new Set((await get('flights').catch(() => [])).map(f => f.start_utc));
     const fresh = flights.filter(f => !have.has(f.start_utc));
-    $('#f_msg').innerHTML = `Found ${flights.length} flight${flights.length > 1 ? 's' : ''}; <b>${fresh.length} new</b>.`;
+    $('#f_msg').innerHTML = `${bkText}<br>Found ${flights.length} flight${flights.length > 1 ? 's' : ''}; <b>${fresh.length} new</b>.`;
     $('#f_prev').innerHTML = fresh.map(f => `<div class="small">• ${fmtDate(f.date)} ${fmtTime(f.start_utc)}: ${hm(f.air_min)} airborne, Hobbs ${f.hobbs_start} → ${f.hobbs_end}</div>`).join('') +
       (fresh.length ? `<div class="row" style="margin-top:10px"><button id="f_go">Save ${fresh.length} flight${fresh.length > 1 ? 's' : ''}</button></div>` : '');
     if (!fresh.length) return;
@@ -789,6 +816,27 @@ function trackMap(track) {
     <text x="${W - 6}" y="${H - 6}" text-anchor="end" font-size="10" fill="#555">north up · about ${nm.toFixed(0)} NM across</text></svg>
     <div class="legend small"><span><i style="background:#2a9d5c"></i>start</span><span><i style="background:#c0392b"></i>end</span></div>`;
 }
+const LV = { alert: ['⛔', 'var(--over)', 'Alert'], watch: ['⚠️', 'var(--soon)', 'Watch'], info: ['ℹ️', '#6b7a90', 'Note'] };
+async function viewTrends() {
+  const d = await get('trends');
+  const M = d.metrics || [], x = M.map((m, i) => i), xl = M.map(m => fmtDate(m.date)), C = ['#1d3557', '#2a9d5c', '#e09f1f', '#c0392b'];
+  app.innerHTML = `<h1>Engine trends</h1>
+    <p class="muted small">Worked out on the server from all ${d.flights} stored flight${d.flights === 1 ? '' : 's'}, comparing the latest flight with the ones before it. Checked ${new Date(d.computed_at).toLocaleString()}. This is a prompt to look, not a diagnosis.</p>
+    ${(d.findings || []).map(f => `<div class="card" style="border-left:5px solid ${LV[f.level][1]}"><b>${LV[f.level][0]} ${esc(f.title)}</b><div class="small">${esc(f.detail)}</div>
+      ${f.flight_id ? `<div class="small"><a href="#/flight/${f.flight_id}">Flight ${fmtDate(f.date)}</a></div>` : ''}</div>`).join('') || '<div class="card">✅ No problems found.</div>'}
+    ${M.length ? `<h2>Per flight, in cruise</h2>
+    <div class="card"><b>Oil</b>${lineChart({ x, xlab: xl, lines: [{ name: 'Oil pressure psi', v: M.map(m => m.cruise_oilP), color: C[0] }, { name: 'Idle oil pressure psi', v: M.map(m => m.idle_oilP), color: C[1] }, { name: 'Oil temp °F', v: M.map(m => m.cruise_oilT), color: C[2] }] })}</div>
+    <div class="card"><b>CHT by cylinder</b>${lineChart({ x, xlab: xl, lines: [0, 1, 2, 3].map(c => ({ name: 'CHT' + (c + 1), v: M.map(m => m.cruise_cht[c]), color: C[c] })), unit: '°F' })}</div>
+    <div class="card"><b>EGT by cylinder</b>${lineChart({ x, xlab: xl, lines: [0, 1, 2, 3].map(c => ({ name: 'EGT' + (c + 1), v: M.map(m => m.cruise_egt[c]), color: C[c] })), unit: '°F' })}</div>
+    <div class="card"><b>Spread between cylinders</b>${lineChart({ x, xlab: xl, lines: [{ name: 'CHT spread', v: M.map(m => m.cht_spread), color: C[3] }, { name: 'EGT spread', v: M.map(m => m.egt_spread), color: C[0] }], unit: '°F' })}</div>
+    <div class="card"><b>Bus voltage and fuel flow</b>${lineChart({ x, xlab: xl, lines: [{ name: 'Volts', v: M.map(m => m.cruise_volts), color: C[0] }, { name: 'Fuel flow gph', v: M.map(m => m.cruise_ff), color: C[2] }] })}</div>
+    <div class="card small"><table><tr><th>Flight</th><th>Cruise</th><th>RPM</th><th>CHT 1–4</th><th>Oil °F / psi</th></tr>${[...M].reverse().map(m => `<tr><td><a href="#/flight/${m.id}">${fmtDate(m.date)}</a></td><td>${m.cruise_min} min</td><td>${m.cruise_rpm ?? '—'}</td><td>${m.cruise_cht.map(v => v == null ? '—' : Math.round(v)).join(' / ')}</td><td>${m.cruise_oilT ?? '—'} / ${m.cruise_oilP ?? '—'}</td></tr>`).join('')}</table></div>` : ''}`;
+}
+async function viewFlightFiles() {
+  const l = await get('flightfiles').catch(() => []);
+  app.innerHTML = `<h1>Original log files</h1><p class="muted small">Full-resolution EFIS files as imported, kept in the app's private Cloudflare storage for analysis. Not kept on this device.</p>
+    ${l.sort((a, b) => a.uploaded < b.uploaded ? 1 : -1).map(o => `<div class="card"><div class="spread"><a href="/api/flightfiles/${encodeURIComponent(o.key.replace(/^flightlogs\//, ''))}"><b>${esc(o.name || o.key)}</b></a><span class="muted small">${(o.size / 1e6).toFixed(1)} MB</span></div><div class="muted small">uploaded ${fmtDate(o.uploaded)}${o.by ? ' by ' + esc(who(o.by)) : ''}</div></div>`).join('') || '<p class="muted">None yet.</p>'}`;
+}
 async function viewFlight(id) {
   const f = await get('flights/' + id);
   const s = JSON.parse(f.summary || '{}'), se = JSON.parse(f.series || '{}'), tr = JSON.parse(f.track || '[]');
@@ -818,6 +866,7 @@ async function viewFlight(id) {
     <div class="card"><b>Oil</b>${lineChart({ x: se.t || [], lines: [{ name: 'Oil temp °F', v: se.oilT || [], color: C[2] }, { name: 'Oil pressure psi', v: se.oilP || [], color: C[0] }], refs: [[250, 'oil 250°F']], xfmt: mins })}</div>
     <div class="card"><b>RPM and fuel flow</b>${lineChart({ x: se.t || [], lines: [{ name: 'RPM ÷ 100', v: (se.rpm || []).map(v => v == null ? null : v / 100), color: C[0] }, { name: 'Fuel flow gph', v: se.ff || [], color: C[2] }], xfmt: mins })}</div>
     <div class="card"><label>Notes</label><textarea id="fn">${esc(f.notes || '')}</textarea><div class="row" style="margin-top:8px"><button id="fsave">Save notes</button><button class="sec" id="fdel">Delete flight</button></div></div>`;
+  { const c = localStorage.getItem(cacheKey('flights')); if (c) keepRecentFlights(JSON.parse(c), false); }
   $('#fsave').onclick = async () => { await send('PUT', 'flights/' + id, { notes: $('#fn').value }); route(); };
   $('#fdel').onclick = async () => { if (!confirm('Delete this flight from the app?')) return; await send('DELETE', 'flights/' + id, {}, { queue: false }); location.hash = '#/flights'; };
 }
@@ -899,7 +948,7 @@ async function viewDoc(q) {
 
 // ---------- navigation: Back button in the header ----------
 const TOP = ['', 'squawks', 'guides', 'jobs', 'logbook', 'checklists', 'poh', 'llc'];
-const PARENT = { squawk: '#/squawks', due: '#/', guide: '#/guides', job: '#/jobs', close: '#/jobs', report: '#/jobs', compliance: '#/guides', 'compliance-edit': '#/compliance', 'logbook-new': '#/logbook', 'logbook-edit': '#/logbook', 'llc-add': '#/llc', view: '#/', flights: '#/logbook', 'flights-import': '#/flights', flight: '#/flights' };
+const PARENT = { squawk: '#/squawks', due: '#/', guide: '#/guides', job: '#/jobs', close: '#/jobs', report: '#/jobs', compliance: '#/guides', 'compliance-edit': '#/compliance', 'logbook-new': '#/logbook', 'logbook-edit': '#/logbook', 'llc-add': '#/llc', view: '#/', flights: '#/logbook', 'flights-import': '#/flights', flight: '#/flights', flightfiles: '#/flights', trends: '#/flights' };
 let NAV_DEPTH = 0;
 function setBack(p, q) {
   const b = $('#back'); if (!b) return;
@@ -938,6 +987,8 @@ async function route() {
     else if (p[0] === 'flights') await viewFlights();
     else if (p[0] === 'flights-import') viewFlightsImport();
     else if (p[0] === 'flight') await viewFlight(p[1]);
+    else if (p[0] === 'flightfiles') await viewFlightFiles();
+    else if (p[0] === 'trends') await viewTrends();
     else if (p[0] === 'checklists') await viewChecklists(p[1]);
     else if (p[0] === 'llc') await viewLLC();
     else if (p[0] === 'llc-add') viewLLCAdd();

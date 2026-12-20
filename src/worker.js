@@ -1,3 +1,4 @@
+import { analyze } from './trends.js';
 // N262MR maintenance app: API Worker. Static files in /public are served by Workers Assets.
 // Every request is expected to pass Cloudflare Access first. The Worker re-checks the
 // Access JWT and an email allowlist so a misconfigured Access app does not expose data.
@@ -228,6 +229,25 @@ async function api(request, env, url, email) {
       await db.prepare(`UPDATE logbook SET ${set.map(c => c + '=?').join(',')}, uncertain=COALESCE(?,uncertain), updated_at=?, updated_by=? WHERE id=?`)
         .bind(...set.map(c => b[c] === '' ? null : b[c]), b.uncertain == null ? null : (b.uncertain ? 1 : 0), now(), email, id).run();
       return json({ ok: true });
+    }
+  }
+
+  if (res === 'trends' && m === 'GET') {
+    const all = (await db.prepare('SELECT id,start_utc,date,air_min,hobbs_end,summary,series FROM flights ORDER BY start_utc').all()).results;
+    return json(analyze(all));
+  }
+
+  if (res === 'flightfiles') { // raw EFIS log files, full resolution, kept in R2 for analysis
+    if (m === 'GET' && !id) { const l = await env.PHOTOS.list({ prefix: 'flightlogs/' }); return json(l.objects.map(o => ({ key: o.key, size: o.size, uploaded: o.uploaded, name: o.customMetadata && o.customMetadata.name, by: o.customMetadata && o.customMetadata.by }))); }
+    if (m === 'GET' && id) { const o = await env.PHOTOS.get('flightlogs/' + decodeURIComponent(parts.slice(1).join('/'))); if (!o) return json({ error: 'not found' }, 404);
+      return new Response(o.body, { headers: { 'content-type': 'text/csv', 'content-disposition': `attachment; filename="${(o.customMetadata && o.customMetadata.name || 'log.csv').replace(/"/g, '')}"`, 'cache-control': 'private, no-store' } }); }
+    if (m === 'POST') {
+      const name = (url.searchParams.get('name') || 'log').replace(/[^\w .+-]/g, '_').slice(0, 120), sha = (url.searchParams.get('sha') || '').replace(/[^0-9a-f]/g, '').slice(0, 64);
+      if (!sha) return json({ error: 'sha required' }, 400);
+      const key = `flightlogs/${sha}-${name}`;
+      if (await env.PHOTOS.head(key)) return json({ ok: true, key, existed: true });
+      await env.PHOTOS.put(key, request.body, { customMetadata: { name, by: email, at: now() } });
+      return json({ ok: true, key, existed: false });
     }
   }
 
