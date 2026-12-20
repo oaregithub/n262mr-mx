@@ -789,7 +789,21 @@ $('#back') && ($('#back').onclick = goBack);
   await flush();
   route();
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js');
+    const hadSW = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(reg => {
+      const check = () => reg.update().catch(() => { });
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+      setInterval(check, 30 * 60 * 1000);
+    });
+    navigator.serviceWorker.addEventListener('controllerchange', () => { // a new version was installed
+      if (!hadSW) return;
+      const p = location.hash.slice(1).split('?')[0].split('/').filter(Boolean);
+      const safe = !p.length || (TOP.includes(p[0]) && !p[1]) || p[0] === 'view';
+      if (safe && !document.querySelector('.numpad-wrap')) return location.reload();
+      if (document.getElementById('upd')) return;
+      const d = document.createElement('div'); d.id = 'upd'; d.className = 'upd'; d.textContent = 'App updated. Tap here to load the new version.';
+      d.onclick = () => location.reload(); document.body.appendChild(d);
+    });
     navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'offline-status') { OFFLINE = e.data; const el = $('#offline'); if (el) el.innerHTML = offlineText(); } });
   }
   setTimeout(warmOffline, 1500);
