@@ -144,7 +144,8 @@ async function viewStatus() {
     <div id="trendline"></div>
     <div class="muted small noprint" id="offline" style="margin:-4px 0 10px">${offlineText()}</div>
     ${s.openJobs.length ? `<h2>Jobs in progress</h2>${s.openJobs.map(j => `<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/job/${j.id}"><b>${esc(j.title)}</b> <span class="muted small">opened ${fmtDate(j.opened_at)} by ${esc(who(j.opened_by))}</span></a>`).join('')}` : ''}
-    <div class="row noprint" style="margin:12px 0"><button id="startOil">Start oil change</button><button class="sec" id="startCI">Start condition inspection</button><a class="btn sec" href="#/compliance">SB / AD review</a><a class="btn sec" href="#/squawks/new">New squawk</a><a class="btn sec" href="#/flights">Flights (EFIS log)</a></div>
+    <a class="btn emerg noprint" href="${pdfLink(POH.file, 'Emergency procedures (POH Section 3)', 39)}">Emergency checklists</a>
+    <div class="row noprint" style="margin:12px 0"><a class="btn yellow" href="#/squawks/new">New squawk</a><a class="btn sec" href="#/flights-import">Import flight log</a></div>
     <h2>Due items</h2>
     ${due.map(d => `<div class="card"><div class="spread"><div><b>${esc(d.item)}</b><div class="muted small">${esc(d.source || '')}</div></div><span class="chip ${d.c.status}">${d.c.status === 'NONE' ? 'no data' : d.c.status}</span></div>
       <div class="small" style="margin-top:4px">${d.c.nextDate ? `Due ${fmtDate(d.c.nextDate)} (${d.c.days} days)` : ''}${d.c.nextDate && d.c.nextTach != null ? ' · ' : ''}${d.c.nextTach != null ? `Due at ${d.c.nextTach.toFixed(1)} tach (${d.c.hrs != null ? d.c.hrs.toFixed(1) + ' hr' : '?'})` : ''}</div>
@@ -156,8 +157,6 @@ async function viewStatus() {
     const v = await numPad('Current tach', tach); if (v == null) return;
     await send('PUT', 'tach', { value: v }); route();
   };
-  $('#startOil').onclick = () => startJob('oil-change', tach);
-  $('#startCI').onclick = () => startJob('condition-inspection', tach);
   askOffline();
 }
 
@@ -215,8 +214,13 @@ async function viewDueEdit(id) {
 }
 
 async function viewGuides() {
-  app.innerHTML = `<h1>Guides</h1>${GUIDES.map(g => `<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/guide/${g.id}"><b>${esc(g.title)}</b></a>`).join('')}
-  <a class="card" style="display:block;color:inherit;text-decoration:none" href="#/compliance"><b>SB / AD review</b><div class="muted small">Recurring items and documents new since the last review</div></a>`;
+  app.innerHTML = `<h1>Guides</h1>
+  <div class="row noprint" style="margin:6px 0 4px"><button id="startOil">Start oil change</button><button class="sec" id="startCI">Start condition inspection</button></div>
+  ${GUIDES.map(g => `<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/guide/${g.id}"><b>${esc(g.title)}</b></a>`).join('')}
+`;
+  const tachNow = async () => { const st = await get('status').catch(() => null); return st && st.tach ? Number(st.tach.value) : null; };
+  $('#startOil').onclick = async () => startJob('oil-change', await tachNow());
+  $('#startCI').onclick = async () => startJob('condition-inspection', await tachNow());
 }
 function stepHtml(g, s, i, item) {
   return `<h3><span class="num">${i + 1}</span>${esc(s.title)}</h3>
@@ -452,7 +456,7 @@ async function viewLogbook() {
     (!term || (e.text + ' ' + (e.signed_by || '') + ' ' + e.date).toLowerCase().includes(term)));
   const sel = (id, opts, v) => `<select id="${id}"><option value="">All</option>${Object.entries(opts).map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
   const years = {}; list.forEach(e => { const y = (e.date || '').slice(0, 4); (years[y] = years[y] || []).push(e); });
-  app.innerHTML = `<div class="spread"><h1>Logbook</h1><div class="row"><a class="btn sec" href="#/flights">Flights (EFIS)</a><a class="btn" href="#/logbook-new">New entry</a></div></div>
+  app.innerHTML = `<div class="spread"><h1>Logbook</h1><div class="row"><a class="btn sec" href="#/compliance">SB / AD review</a><a class="btn" href="#/logbook-new">New entry</a></div></div>
   <div class="card noprint"><input id="lq" placeholder="Search: oil, ELT, SB-00036, Keck…" value="${esc(q.get('q') || '')}">
     <div class="row" style="margin-top:6px"><div style="flex:1"><label>Book</label>${sel('lb', { airframe: 'Airframe', engine: 'Engine', propeller: 'Propeller' }, book)}</div>
     <div style="flex:1"><label>Type</label>${sel('lk', KINDS, kind)}</div></div>
@@ -947,8 +951,8 @@ async function viewDoc(q) {
 }
 
 // ---------- navigation: Back button in the header ----------
-const TOP = ['', 'squawks', 'guides', 'jobs', 'logbook', 'checklists', 'poh', 'llc'];
-const PARENT = { squawk: '#/squawks', due: '#/', guide: '#/guides', job: '#/jobs', close: '#/jobs', report: '#/jobs', compliance: '#/guides', 'compliance-edit': '#/compliance', 'logbook-new': '#/logbook', 'logbook-edit': '#/logbook', 'llc-add': '#/llc', view: '#/', flights: '#/logbook', 'flights-import': '#/flights', flight: '#/flights', flightfiles: '#/flights', trends: '#/flights' };
+const TOP = ['', 'squawks', 'guides', 'jobs', 'logbook', 'flights', 'checklists', 'poh', 'llc'];
+const PARENT = { squawk: '#/squawks', due: '#/', guide: '#/guides', job: '#/jobs', close: '#/jobs', report: '#/jobs', compliance: '#/logbook', 'compliance-edit': '#/compliance', 'logbook-new': '#/logbook', 'logbook-edit': '#/logbook', 'llc-add': '#/llc', view: '#/', 'flights-import': '#/flights', flight: '#/flights', flightfiles: '#/flights', trends: '#/flights' };
 let NAV_DEPTH = 0;
 function setBack(p, q) {
   const b = $('#back'); if (!b) return;
@@ -967,7 +971,7 @@ async function route() {
   const [path, qs] = h.split('?'); const q = new URLSearchParams(qs || '');
   const p = path.split('/').filter(Boolean);
   setBack(p, q);
-  document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + (p[0] || '') || (p[0] === 'job' && a.getAttribute('href') === '#/jobs') || ((p[0] === 'guide' || (p[0] || '').startsWith('compliance')) && a.getAttribute('href') === '#/guides') || (p[0] && (p[0].startsWith('logbook') || p[0].startsWith('flight')) && a.getAttribute('href') === '#/logbook') || (p[0] === 'llc-add' && a.getAttribute('href') === '#/llc')));
+  document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + (p[0] || '') || (p[0] === 'job' && a.getAttribute('href') === '#/jobs') || (p[0] === 'guide' && a.getAttribute('href') === '#/guides') || (p[0] && p[0].startsWith('logbook') && a.getAttribute('href') === '#/logbook') || (p[0] && (p[0].startsWith('flight') || p[0] === 'trends') && a.getAttribute('href') === '#/flights') || ((p[0] || '').startsWith('compliance') && a.getAttribute('href') === '#/logbook') || (p[0] === 'llc-add' && a.getAttribute('href') === '#/llc')));
   try {
     if (!p.length) await viewStatus();
     else if (p[0] === 'squawks' && p[1] === 'new') viewSquawkNew(q.get('job'));

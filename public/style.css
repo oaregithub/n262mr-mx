@@ -94,3 +94,7 @@ input.tachfield{font-size:26px;font-weight:700;padding:12px;text-align:center;cu
 /* flight charts */
 svg.chart{width:100%;height:auto;display:block;margin-top:6px}
 .legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px}.legend i{display:inline-block;width:12px;height:3px;margin-right:4px;vertical-align:middle}
+a.btn.emerg{display:block;text-align:center;background:var(--over);color:#fff;font-size:20px;font-weight:800;padding:16px;margin:12px 0 0;letter-spacing:.3px}
+.btn.yellow,button.yellow{background:#f2c200;color:#000;font-weight:700}
+nav#tabs a{font-size:10.5px}
+@media (min-width:600px){nav#tabs a{font-size:14px}}
