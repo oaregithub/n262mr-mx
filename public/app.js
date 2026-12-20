@@ -145,7 +145,6 @@ async function viewStatus() {
     <div id="trendline"></div>
     <div class="muted small noprint" id="offline" style="margin:-4px 0 10px">${offlineText()}</div>
     ${s.openJobs.length ? `<h2>Jobs in progress</h2>${s.openJobs.map(j => `<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/job/${j.id}"><b>${esc(j.title)}</b> <span class="muted small">opened ${fmtDate(j.opened_at)} by ${esc(who(j.opened_by))}</span></a>`).join('')}` : ''}
-    <a class="btn emerg noprint" href="#/emergency">Emergency checklists</a>
     <div class="row noprint" style="margin:12px 0"><a class="btn yellow" href="#/squawks/new">New squawk</a><a class="btn sec" href="#/flights-import">Import flight log</a></div>
     <h2>Due items</h2>
     ${due.map(d => `<div class="card due-${d.c.status}"><div class="spread"><div><b>${esc(d.item)}</b><div class="muted small">${esc(d.source || '')}</div></div><span class="chip ${d.c.status}">${d.c.status === 'NONE' ? 'no data' : d.c.status}</span></div>
@@ -624,7 +623,7 @@ async function viewChecklists(listId) {
   const st = JSON.parse(localStorage.getItem(chkKey) || '{}');
   if (!listId) {
     app.innerHTML = `<div class="spread"><h1>Checklists</h1><button class="sec sm" id="resetAll">Reset all</button></div>
-      <p class="muted small">${esc(CHK.source)}.</p><a class="btn emerg noprint" href="#/emergency" style="margin-bottom:8px">Emergency checklists</a>
+      <p class="muted small">${esc(CHK.source)}.</p>
       ${CHK.lists.map(l => { const items = l.items.filter(i => i.item); const n = items.filter((i, k) => st[l.id + ':' + l.items.indexOf(i)]).length;
         return `<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/checklists/${l.id}"><div class="spread"><b>${esc(l.title)}</b><span class="chip ${n === items.length ? 'OK' : n ? 'SOON' : 'NONE'}">${n}/${items.length}</span></div></a>`; }).join('')}
       <div class="row noprint"><a class="btn sec" href="${pdfLink(POH.file, 'POH Section 3: Emergency procedures', 39)}">Emergency procedures (POH §3)</a></div>`;
@@ -993,6 +992,7 @@ async function route() {
   const [path, qs] = h.split('?'); const q = new URLSearchParams(qs || '');
   const p = path.split('/').filter(Boolean);
   setBack(p, q);
+  { const eb = $('#emgbar'); if (eb) eb.classList.toggle('here', p[0] === 'emergency'); }
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + (p[0] || '') || (p[0] === 'job' && a.getAttribute('href') === '#/jobs') || (p[0] === 'guide' && a.getAttribute('href') === '#/guides') || (p[0] && p[0].startsWith('logbook') && a.getAttribute('href') === '#/logbook') || (p[0] && (p[0].startsWith('flight') || p[0] === 'trends') && a.getAttribute('href') === '#/flights') || ((p[0] || '').startsWith('compliance') && a.getAttribute('href') === '#/logbook') || (p[0] === 'llc-add' && a.getAttribute('href') === '#/llc')));
   try {
     if (!p.length) await viewStatus();

@@ -104,3 +104,7 @@ nav#tabs a{font-size:10.5px}
 .emnote{font-weight:800;color:var(--over);padding:10px 4px;font-size:17px;border-bottom:1px solid var(--line)}
 .card.due-SOON{background:#fff3c4;border-color:#e8c547}
 .card.due-OVERDUE{background:#fde2df;border-color:#e59a92}
+header{flex-wrap:wrap}
+#emgbar{flex:1 0 100%;order:9;display:block;text-align:center;background:var(--over);color:#fff;font-weight:800;font-size:16px;letter-spacing:.6px;padding:10px;margin:8px -16px -10px;text-decoration:none}
+#emgbar.here{background:#8e2a20}
+@media print{#emgbar{display:none}}
