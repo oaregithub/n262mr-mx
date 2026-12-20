@@ -76,3 +76,17 @@ header{justify-content:flex-start;gap:4px}header .net{margin-left:auto}
 #splash .sp-text b{display:block;font-size:42px;letter-spacing:2px}
 #splash .sp-text span{font-size:17px;opacity:.95}
 @media print{#splash{display:none}}
+/* tach button + number pad */
+button.tachbtn{font-size:18px;font-weight:700;padding:14px 18px;margin-top:6px;min-width:150px}
+input.tachfield{font-size:26px;font-weight:700;padding:12px;text-align:center;cursor:pointer}
+.numpad-wrap{position:fixed;inset:0;z-index:30;background:#0008;display:flex;align-items:flex-end;justify-content:center}
+.numpad{background:#fff;width:100%;max-width:460px;border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px)}
+.np-title{font-weight:700;font-size:18px;text-align:center}
+.np-disp{font-size:48px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;padding:6px 0 0;letter-spacing:1px}
+.np-hint{text-align:center;min-height:18px;margin-bottom:8px}
+.np-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.np-keys button{font-size:32px;font-weight:600;padding:0;height:72px;border-radius:14px;background:#e6e9ef;color:var(--ink)}
+.np-keys button:active{background:#c9cfda}
+.np-act{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.np-act button{font-size:20px;font-weight:700;height:60px}
+[hidden]{display:none!important}

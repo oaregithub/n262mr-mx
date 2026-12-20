@@ -136,7 +136,7 @@ async function viewStatus() {
       <div class="spread"><div><h3>${grounding.length ? '⛔ Grounding squawk open' : over.length ? '⚠️ Item overdue' : '✅ Nothing overdue'}</h3>
       <div class="muted small">${over.length} overdue · ${due.filter(d => d.c.status === 'SOON').length} due soon · ${s.squawks.length} open squawks</div></div>
       <div style="text-align:right"><div class="muted small">Tach</div><div style="font-size:22px;font-weight:700">${tach ?? '—'}</div>
-      <button class="sm sec" id="setTach">Update</button></div></div>
+      <button class="tachbtn" id="setTach">Update tach</button></div></div>
       ${s.tach ? `<div class="muted small">Tach set ${fmtDate(s.tach.updated_at)} by ${esc(who(s.tach.updated_by))}</div>` : ''}
     </div>
     <div class="muted small noprint" id="offline" style="margin:-4px 0 10px">${offlineText()}</div>
@@ -148,8 +148,8 @@ async function viewStatus() {
       <div class="muted small">Last done ${fmtDate(d.last_date) || '—'}${d.last_tach != null ? ' at ' + d.last_tach : ''}${d.notes ? ' · ' + esc(d.notes) : ''} <a href="#/due/${d.id}">edit</a></div></div>`).join('')}
     ${s.squawks.length ? `<h2>Open squawks</h2>${s.squawks.map(squawkCard).join('')}` : ''}`;
   $('#setTach').onclick = async () => {
-    const v = prompt('Current tach', tach ?? ''); if (v == null || v === '') return;
-    await send('PUT', 'tach', { value: Number(v) }); route();
+    const v = await numPad('Current tach', tach); if (v == null) return;
+    await send('PUT', 'tach', { value: v }); route();
   };
   $('#startOil').onclick = () => startJob('oil-change', tach);
   $('#startCI').onclick = () => startJob('condition-inspection', tach);
@@ -378,7 +378,7 @@ async function viewClose(id) {
   app.innerHTML = `<h1>Close: ${esc(data.job.title)}</h1>
     ${missing.length ? `<div class="caution">${missing.length} step(s) not marked: ${missing.map(s => esc(s.title)).join(', ')}. You can still close.</div>` : ''}
     ${outbox().length ? `<div class="caution">${outbox().length} change(s) waiting to sync. Get a signal first so the report is complete.</div>` : ''}
-    <div class="card"><label>Tach at completion</label><input id="tach" type="number" step="any" value="${esc(tachEnd)}">
+    <div class="card"><label>Tach at completion</label><input id="tach" type="text" inputmode="none" readonly class="tachfield" value="${esc(tachEnd)}">
     <label>Mark these due items done today</label>
     ${status.due.map(d => `<label style="color:var(--ink)"><input type="checkbox" style="width:auto" data-due="${d.id}" ${(g.updatesDueItems || []).includes(d.item) ? 'checked' : ''}> ${esc(d.item)}</label>`).join('')}
     <label>Logbook entry (edit before closing)</label><textarea id="log" style="min-height:260px">${esc(logtext)}</textarea>
@@ -648,6 +648,42 @@ function viewLLCAdd() {
     location.hash = '#/llc';
   };
 }
+
+// ---------- big number pad for tach entry ----------
+function numPad(title, current) {
+  return new Promise(done => {
+    const cur = current != null && current !== '' ? Number(current) : null;
+    let v = '';
+    const w = document.createElement('div'); w.className = 'numpad-wrap';
+    w.innerHTML = `<div class="numpad"><div class="np-title">${esc(title)}</div>
+      <div class="np-disp" id="npd"></div><div class="np-hint muted small" id="nph">${cur != null ? 'Now ' + cur : ''}</div>
+      <div class="np-keys">${['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(k => `<button type="button" data-k="${k}">${k}</button>`).join('')}</div>
+      <div class="np-act"><button type="button" class="sec" data-a="cancel">Cancel</button><button type="button" data-a="ok">Save</button></div></div>`;
+    document.body.appendChild(w);
+    const show = () => { w.querySelector('#npd').textContent = v || '0'; };
+    const end = r => { w.remove(); done(r); };
+    w.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+      const k = b.dataset.k;
+      if (k === '⌫') v = v.slice(0, -1);
+      else if (k === '.') { if (!v.includes('.')) v = (v || '0') + '.'; }
+      else if (v.replace('.', '').length < 7 && !(v.includes('.') && v.split('.')[1].length >= 2)) v = v === '0' ? k : v + k;
+      show();
+    });
+    w.querySelector('[data-a=cancel]').onclick = () => end(null);
+    w.querySelector('[data-a=ok]').onclick = () => {
+      if (!v) return end(null);
+      const n = Number(v);
+      if (cur != null && n < cur && !confirm(`${n} is lower than the current tach (${cur}). Save anyway?`)) return;
+      if (cur != null && n > cur + 50 && !confirm(`${n} is more than 50 hours above the current tach (${cur}). Save anyway?`)) return;
+      end(n);
+    };
+    show();
+  });
+}
+document.addEventListener('click', async e => {
+  const f = e.target.closest && e.target.closest('input.tachfield'); if (!f) return;
+  const v = await numPad('Tach at completion', f.value || null); if (v != null) f.value = v;
+});
 
 // ---------- in-app document viewer (PDFs stay inside the app, with a Back button) ----------
 function pdfLink(src, title, page) { const q = new URLSearchParams({ src, t: title || '' }); if (page) q.set('page', page); return '#/view?' + q; }
