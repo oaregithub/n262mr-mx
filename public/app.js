@@ -141,7 +141,7 @@ async function viewStatus() {
     </div>
     <div class="muted small noprint" id="offline" style="margin:-4px 0 10px">${offlineText()}</div>
     ${s.openJobs.length ? `<h2>Jobs in progress</h2>${s.openJobs.map(j => `<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/job/${j.id}"><b>${esc(j.title)}</b> <span class="muted small">opened ${fmtDate(j.opened_at)} by ${esc(who(j.opened_by))}</span></a>`).join('')}` : ''}
-    <div class="row noprint" style="margin:12px 0"><button id="startOil">Start oil change</button><button class="sec" id="startCI">Start condition inspection</button><a class="btn sec" href="#/compliance">SB / AD review</a><a class="btn sec" href="#/squawks/new">New squawk</a></div>
+    <div class="row noprint" style="margin:12px 0"><button id="startOil">Start oil change</button><button class="sec" id="startCI">Start condition inspection</button><a class="btn sec" href="#/compliance">SB / AD review</a><a class="btn sec" href="#/squawks/new">New squawk</a><a class="btn sec" href="#/flights">Flights (EFIS log)</a></div>
     <h2>Due items</h2>
     ${due.map(d => `<div class="card"><div class="spread"><div><b>${esc(d.item)}</b><div class="muted small">${esc(d.source || '')}</div></div><span class="chip ${d.c.status}">${d.c.status === 'NONE' ? 'no data' : d.c.status}</span></div>
       <div class="small" style="margin-top:4px">${d.c.nextDate ? `Due ${fmtDate(d.c.nextDate)} (${d.c.days} days)` : ''}${d.c.nextDate && d.c.nextTach != null ? ' · ' : ''}${d.c.nextTach != null ? `Due at ${d.c.nextTach.toFixed(1)} tach (${d.c.hrs != null ? d.c.hrs.toFixed(1) + ' hr' : '?'})` : ''}</div>
@@ -447,7 +447,7 @@ async function viewLogbook() {
     (!term || (e.text + ' ' + (e.signed_by || '') + ' ' + e.date).toLowerCase().includes(term)));
   const sel = (id, opts, v) => `<select id="${id}"><option value="">All</option>${Object.entries(opts).map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
   const years = {}; list.forEach(e => { const y = (e.date || '').slice(0, 4); (years[y] = years[y] || []).push(e); });
-  app.innerHTML = `<div class="spread"><h1>Logbook</h1><a class="btn" href="#/logbook-new">New entry</a></div>
+  app.innerHTML = `<div class="spread"><h1>Logbook</h1><div class="row"><a class="btn sec" href="#/flights">Flights (EFIS)</a><a class="btn" href="#/logbook-new">New entry</a></div></div>
   <div class="card noprint"><input id="lq" placeholder="Search: oil, ELT, SB-00036, Keck…" value="${esc(q.get('q') || '')}">
     <div class="row" style="margin-top:6px"><div style="flex:1"><label>Book</label>${sel('lb', { airframe: 'Airframe', engine: 'Engine', propeller: 'Propeller' }, book)}</div>
     <div style="flex:1"><label>Type</label>${sel('lk', KINDS, kind)}</div></div>
@@ -649,6 +649,179 @@ function viewLLCAdd() {
   };
 }
 
+// ---------- EFIS flight logs (GRT "GRT Flight Data Log.csv") ----------
+const LIM = { cht: [400, 450], oilT: [245, 250], oilPmin: 25, oilPmax: 95, rpm: 2700 }; // POH Sec 2 engine limits (CHT desired 400 / max 450, oil 250 max, oil press 25 idle / 95 max)
+function parseGRT(text) {
+  const lines = text.split(/\r?\n/); let H = null; const rows = [];
+  for (const ln of lines) {
+    if (!ln.trim()) continue;
+    const c = ln.split(',');
+    if (c[0] === 'Version') { H = {}; c.forEach((h, i) => H[h.trim()] = i); continue; }
+    if (!H) continue;
+    const g = k => { const i = H[k]; if (i == null) return null; const v = c[i]; return v === '' || v == null ? null : Number(v); };
+    const d = c[H['Date']], t = c[H['Time']]; if (!d || !t) continue;
+    const ms = Date.parse(d + 'T' + t + 'Z'); if (!isFinite(ms)) continue;
+    rows.push({ ms, lat: g('Latitude'), lon: g('Longitude'), gs: g('Ground Speed'), alt: g('Indicated Altitude') ?? g('GPS Altitude'), palt: g('Pressure Altitude'), da: g('Density Altitude'),
+      ias: g('Indicated Airspeed'), tas: g('True Airspeed'), vs: g('Vertical Speed'), gz: g('Normal Acceleration'), oat: g('OAT'), rpm: g('RPM1/N1'),
+      cht: [g('CHT1'), g('CHT2'), g('CHT3'), g('CHT4')], egt: [g('EGT1'), g('EGT2'), g('EGT3'), g('EGT4')],
+      ff: g('Fuel Flow'), fuel: g('Fuel Total'), oilT: g('Oil Temp'), oilP: g('Oil Pressure'), hobbs: g('Hourmeter'), volts: g('EIS Volts') ?? g('Volts1'), map: g('Internal MAP') });
+  }
+  rows.sort((a, b) => a.ms - b.ms);
+  const segs = []; let cur = [];
+  for (const r of rows) { if (cur.length && r.ms - cur[cur.length - 1].ms > 5 * 60 * 1000) { segs.push(cur); cur = []; } cur.push(r); }
+  if (cur.length) segs.push(cur);
+  return segs.filter(s => s.length > 60 && s.some(r => (r.rpm || 0) > 500)).map(summarizeFlight);
+}
+function summarizeFlight(s) {
+  const n = a => a.filter(v => v != null && isFinite(v));
+  const mx = a => { a = n(a); return a.length ? Math.max(...a) : null; }, mn = a => { a = n(a); return a.length ? Math.min(...a) : null; };
+  const run = s.filter(r => (r.rpm || 0) > 500);
+  const air = s.filter(r => (r.ias || 0) > 50 || (r.gs || 0) > 50);
+  const secsOver = (f) => { let t = 0; for (let i = 1; i < s.length; i++) if (f(s[i])) t += Math.min(10, (s[i].ms - s[i - 1].ms) / 1000); return Math.round(t); };
+  const chtMax = [0, 1, 2, 3].map(i => mx(s.map(r => r.cht[i])));
+  const egtMax = [0, 1, 2, 3].map(i => mx(s.map(r => r.egt[i])));
+  const f0 = n(s.map(r => r.fuel)), h0 = n(s.map(r => r.hobbs));
+  const iso = ms => new Date(ms).toISOString().slice(0, 19) + 'Z';
+  const summary = {
+    rows: s.length, cht_max: chtMax, egt_max: egtMax, oilT_max: mx(s.map(r => r.oilT)),
+    oilP_min_run: mn(run.map(r => r.oilP)), oilP_max: mx(s.map(r => r.oilP)), rpm_max: mx(s.map(r => r.rpm)),
+    alt_max: mx(s.map(r => r.alt)), da_max: mx(s.map(r => r.da)), ias_max: mx(s.map(r => r.ias)), tas_max: mx(s.map(r => r.tas)), gs_max: mx(s.map(r => r.gs)),
+    g_max: mx(s.map(r => r.gz)), g_min: mn(s.map(r => r.gz)), oat_min: mn(s.map(r => r.oat)), oat_max: mx(s.map(r => r.oat)),
+    volts_min_run: mn(run.map(r => r.volts)), volts_max: mx(s.map(r => r.volts)),
+    fuel_start: f0[0] ?? null, fuel_end: f0.length ? f0[f0.length - 1] : null, fuel_used: f0.length > 1 ? +(f0[0] - f0[f0.length - 1]).toFixed(1) : null,
+    over: { cht_desired_s: secsOver(r => r.cht.some(v => v > LIM.cht[0])), cht_max_s: secsOver(r => r.cht.some(v => v > LIM.cht[1])), oilT_s: secsOver(r => (r.oilT || 0) > LIM.oilT[1]),
+      oilP_low_s: secsOver(r => (r.rpm || 0) > 500 && r.oilP != null && r.oilP < LIM.oilPmin), oilP_high_s: secsOver(r => (r.oilP || 0) > LIM.oilPmax), rpm_s: secsOver(r => (r.rpm || 0) > LIM.rpm) },
+    first_lat: s.find(r => r.lat)?.lat ?? null, first_lon: s.find(r => r.lon)?.lon ?? null, last_lat: [...s].reverse().find(r => r.lat)?.lat ?? null, last_lon: [...s].reverse().find(r => r.lon)?.lon ?? null
+  };
+  // downsample to ~10 s for charts and map
+  const step = Math.max(1, Math.round(s.length / Math.max(1, (s[s.length - 1].ms - s[0].ms) / 10000)));
+  const pick = s.filter((r, i) => i % step === 0 || i === s.length - 1);
+  const r1 = v => v == null ? null : Math.round(v * 10) / 10;
+  const series = { t: pick.map(r => Math.round((r.ms - s[0].ms) / 1000)), alt: pick.map(r => r.alt), ias: pick.map(r => r1(r.ias)), rpm: pick.map(r => r.rpm),
+    cht: [0, 1, 2, 3].map(i => pick.map(r => r.cht[i])), egt: [0, 1, 2, 3].map(i => pick.map(r => r.egt[i])), oilT: pick.map(r => r.oilT), oilP: pick.map(r => r.oilP), ff: pick.map(r => r1(r.ff)), volts: pick.map(r => r1(r.volts)) };
+  const track = pick.filter(r => r.lat && r.lon).map(r => [+r.lat.toFixed(5), +r.lon.toFixed(5), r.alt]);
+  return { start_utc: iso(s[0].ms), end_utc: iso(s[s.length - 1].ms), date: localDate(s[0].ms), duration_min: Math.round((s[s.length - 1].ms - s[0].ms) / 600) / 100,
+    air_min: air.length ? Math.round((air[air.length - 1].ms - air[0].ms) / 600) / 100 : 0, hobbs_start: h0[0] ?? null, hobbs_end: h0.length ? h0[h0.length - 1] : null, summary, series, track };
+}
+function localDate(ms) { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+const fmtTime = iso => iso ? new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+const hm = min => min == null ? '—' : `${Math.floor(min / 60)}:${String(Math.round(min % 60)).padStart(2, '0')}`;
+function overText(o) {
+  if (!o) return '';
+  const p = [];
+  if (o.cht_max_s) p.push(`CHT over 450°F ${o.cht_max_s}s`); else if (o.cht_desired_s) p.push(`CHT over 400°F ${o.cht_desired_s}s`);
+  if (o.oilT_s) p.push(`oil temp over 250°F ${o.oilT_s}s`); if (o.oilP_low_s) p.push(`oil pressure under 25 psi ${o.oilP_low_s}s`);
+  if (o.oilP_high_s) p.push(`oil pressure over 95 psi ${o.oilP_high_s}s`); if (o.rpm_s) p.push(`RPM over 2700 ${o.rpm_s}s`);
+  return p.join(' · ');
+}
+async function viewFlights() {
+  const list = await get('flights').catch(() => []);
+  const fl = list.map(f => ({ ...f, s: typeof f.summary === 'string' ? JSON.parse(f.summary || '{}') : (f.summary || {}) }));
+  const trend = [...fl].reverse().slice(-30);
+  app.innerHTML = `<div class="spread"><h1>Flights (EFIS log)</h1><a class="btn" href="#/flights-import">Import flight log</a></div>
+    <p class="muted small">From the GRT Horizon's "GRT Flight Data Log.csv" on its USB stick. Limits flagged from the POH: CHT 400°F desired / 450°F max, oil 250°F max, oil pressure 25–95 psi, 2700 RPM.</p>
+    ${trend.length > 1 ? `<div class="card"><b>Engine trend, last ${trend.length} flights</b>${lineChart({ x: trend.map((f, i) => i), lines: [
+      { name: 'Hottest CHT', v: trend.map(f => Math.max(...(f.s.cht_max || []).filter(v => v != null))), color: '#c0392b' },
+      { name: 'Max oil temp', v: trend.map(f => f.s.oilT_max), color: '#e09f1f' }], refs: [[400, 'CHT 400'], [250, 'oil 250']], xlab: trend.map(f => fmtDate(f.date)), unit: '°F' })}</div>` : ''}
+    ${fl.map(f => { const o = overText(f.s.over); return `<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/flight/${f.id}">
+      <div class="spread"><b>${fmtDate(f.date)} · ${fmtTime(f.start_utc)}</b><span class="muted small">${hm(f.air_min)} airborne · ${hm(f.duration_min)} engine</span></div>
+      <div class="small">Hobbs ${f.hobbs_start ?? '—'} → ${f.hobbs_end ?? '—'} · CHT max ${Math.max(...(f.s.cht_max || [0]).filter(v => v != null))}°F · oil ${f.s.oilT_max ?? '—'}°F · ${f.s.fuel_used != null ? f.s.fuel_used + ' gal used' : ''} · ${f.s.alt_max ?? '—'} ft max</div>
+      ${o ? `<div class="small" style="color:var(--over);font-weight:700">⚠️ ${esc(o)}</div>` : ''}</a>`; }).join('') || '<p class="muted">No flights yet. Tap Import flight log.</p>'}`;
+}
+function viewFlightsImport() {
+  app.innerHTML = `<h1>Import flight log</h1><div class="card">
+    <ol class="small"><li>Pull the USB stick from the EFIS and plug it into the iPad or iPhone.</li><li>Tap Choose file and pick <b>GRT Flight Data Log.csv</b> on the stick.</li><li>The file keeps every flight since it was last cleared. Flights already in the app are skipped.</li></ol>
+    <input type="file" id="f_csv" accept=".csv,text/csv,text/comma-separated-values">
+    <p id="f_msg" class="small"></p><div id="f_prev"></div></div>`;
+  $('#f_csv').onchange = async () => {
+    const file = $('#f_csv').files[0]; if (!file) return;
+    $('#f_msg').textContent = `Reading ${file.name} (${Math.round(file.size / 1024)} KB)…`;
+    let flights; try { flights = parseGRT(await file.text()); } catch (e) { $('#f_msg').textContent = 'Could not read this file: ' + e.message; return; }
+    if (!flights.length) { $('#f_msg').textContent = 'No flights with the engine running were found in this file.'; return; }
+    const have = new Set((await get('flights').catch(() => [])).map(f => f.start_utc));
+    const fresh = flights.filter(f => !have.has(f.start_utc));
+    $('#f_msg').innerHTML = `Found ${flights.length} flight${flights.length > 1 ? 's' : ''}; <b>${fresh.length} new</b>.`;
+    $('#f_prev').innerHTML = fresh.map(f => `<div class="small">• ${fmtDate(f.date)} ${fmtTime(f.start_utc)}: ${hm(f.air_min)} airborne, Hobbs ${f.hobbs_start} → ${f.hobbs_end}</div>`).join('') +
+      (fresh.length ? `<div class="row" style="margin-top:10px"><button id="f_go">Save ${fresh.length} flight${fresh.length > 1 ? 's' : ''}</button></div>` : '');
+    if (!fresh.length) return;
+    $('#f_go').onclick = async () => {
+      $('#f_go').disabled = true; $('#f_go').textContent = 'Saving…';
+      let added = 0; for (const f of fresh) { const r = await send('POST', 'flights', { flights: [f] }); added += r.added || (r.queued ? 1 : 0); }
+      const lastH = Math.max(...flights.map(f => f.hobbs_end || 0));
+      const st = await get('status').catch(() => null), tach = st && st.tach ? Number(st.tach.value) : null;
+      $('#f_prev').innerHTML = `<p><b>Saved ${added} flight${added === 1 ? '' : 's'}.</b></p>` + (lastH && (tach == null || lastH > tach) ?
+        `<div class="card">The EFIS hour meter now reads <b>${lastH}</b>; the app's tach is ${tach ?? 'not set'}.<div class="row" style="margin-top:8px"><button id="f_tach" class="tachbtn">Set tach to ${lastH}</button><a class="btn sec" href="#/flights">Not now</a></div></div>` :
+        `<a class="btn" href="#/flights">See flights</a>`);
+      if ($('#f_tach')) $('#f_tach').onclick = async () => { await send('PUT', 'tach', { value: lastH }); location.hash = '#/flights'; };
+    };
+  };
+}
+function lineChart({ x, lines, refs = [], xlab = null, unit = '', h = 170, xfmt = null }) {
+  const W = 340, H = h, L = 36, R = 6, T = 8, B = 22;
+  const vals = lines.flatMap(l => l.v).concat(refs.map(r => r[0])).filter(v => v != null && isFinite(v));
+  if (!vals.length || !x.length) return '<p class="muted small">No data.</p>';
+  let lo = Math.min(...vals), hi = Math.max(...vals); if (hi === lo) hi = lo + 1; const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  const x0 = x[0], x1 = x[x.length - 1] === x0 ? x0 + 1 : x[x.length - 1];
+  const X = v => L + (v - x0) / (x1 - x0) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const path = v => { let d = '', pen = false; v.forEach((y, i) => { if (y == null || !isFinite(y)) { pen = false; return; } d += (pen ? 'L' : 'M') + X(x[i]).toFixed(1) + ' ' + Y(y).toFixed(1); pen = true; }); return d; };
+  const ticks = [lo + pad, (lo + hi) / 2, hi - pad].map(v => Math.round(v));
+  const xt = [0, Math.floor((x.length - 1) / 2), x.length - 1];
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img">
+    ${ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}" stroke="#eee"/><text x="${L - 4}" y="${Y(t) + 4}" text-anchor="end" font-size="10" fill="#777">${t}</text>`).join('')}
+    ${refs.map(([v, n]) => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#c0392b" stroke-dasharray="4 3" stroke-width="1"/><text x="${W - R}" y="${Y(v) - 3}" text-anchor="end" font-size="9" fill="#c0392b">${esc(n)}</text>`).join('')}
+    ${lines.map(l => `<path d="${path(l.v)}" fill="none" stroke="${l.color}" stroke-width="1.6"/>`).join('')}
+    ${xt.map(i => `<text x="${X(x[i])}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === x.length - 1 ? 'end' : 'middle'}" font-size="10" fill="#777">${esc(xlab ? xlab[i] : xfmt ? xfmt(x[i]) : x[i])}</text>`).join('')}
+  </svg><div class="legend small">${lines.map(l => `<span><i style="background:${l.color}"></i>${esc(l.name)}</span>`).join('')}${unit ? `<span class="muted">${esc(unit)}</span>` : ''}</div>`;
+}
+function trackMap(track) {
+  if (!track || track.length < 2) return '<p class="muted small">No GPS track.</p>';
+  const W = 340, H = 260, P = 10;
+  const lat = track.map(p => p[0]), lon = track.map(p => p[1]);
+  const la0 = Math.min(...lat), la1 = Math.max(...lat), lo0 = Math.min(...lon), lo1 = Math.max(...lon);
+  const k = Math.cos((la0 + la1) / 2 * Math.PI / 180);
+  const sx = (lo1 - lo0) * k || 1e-4, sy = (la1 - la0) || 1e-4, sc = Math.min((W - 2 * P) / sx, (H - 2 * P) / sy);
+  const X = v => P + ((v - lo0) * k) * sc + ((W - 2 * P) - sx * sc) / 2, Y = v => H - P - (v - la0) * sc - ((H - 2 * P) - sy * sc) / 2;
+  const nm = Math.max(sx, sy) * 60;
+  const d = track.map((p, i) => (i ? 'L' : 'M') + X(p[1]).toFixed(1) + ' ' + Y(p[0]).toFixed(1)).join('');
+  const a = track[0], z = track[track.length - 1];
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" style="background:#eef3f8;border-radius:8px"><path d="${d}" fill="none" stroke="#1d3557" stroke-width="2"/>
+    <circle cx="${X(a[1])}" cy="${Y(a[0])}" r="5" fill="#2a9d5c"/><circle cx="${X(z[1])}" cy="${Y(z[0])}" r="5" fill="#c0392b"/>
+    <text x="${W - 6}" y="${H - 6}" text-anchor="end" font-size="10" fill="#555">north up · about ${nm.toFixed(0)} NM across</text></svg>
+    <div class="legend small"><span><i style="background:#2a9d5c"></i>start</span><span><i style="background:#c0392b"></i>end</span></div>`;
+}
+async function viewFlight(id) {
+  const f = await get('flights/' + id);
+  const s = JSON.parse(f.summary || '{}'), se = JSON.parse(f.series || '{}'), tr = JSON.parse(f.track || '[]');
+  const o = overText(s.over), mins = t => `${Math.floor(t / 60)}m`;
+  const C = ['#1d3557', '#2a9d5c', '#e09f1f', '#c0392b'];
+  const row = (k, v) => `<tr><td class="muted">${k}</td><td>${v}</td></tr>`;
+  app.innerHTML = `<h1>Flight ${fmtDate(f.date)} · ${fmtTime(f.start_utc)}</h1>
+    ${o ? `<div class="caution"><b>Limit exceeded:</b> ${esc(o)}</div>` : ''}
+    <div class="card"><table>
+      ${row('Times', `${fmtTime(f.start_utc)} – ${fmtTime(f.end_utc)} · ${hm(f.air_min)} airborne · ${hm(f.duration_min)} engine running`)}
+      ${row('EFIS hour meter', `${f.hobbs_start ?? '—'} → ${f.hobbs_end ?? '—'}${f.hobbs_end != null && f.hobbs_start != null ? ` (${(f.hobbs_end - f.hobbs_start).toFixed(1)} hr)` : ''}`)}
+      ${row('CHT max (1–4)', (s.cht_max || []).map(v => v ?? '—').join(' / ') + ' °F')}
+      ${row('EGT max (1–4)', (s.egt_max || []).map(v => v ?? '—').join(' / ') + ' °F')}
+      ${row('Oil', `temp max ${s.oilT_max ?? '—'}°F · pressure ${s.oilP_min_run ?? '—'}–${s.oilP_max ?? '—'} psi (engine running)`)}
+      ${row('RPM max', s.rpm_max ?? '—')}
+      ${row('Fuel', s.fuel_used != null ? `${s.fuel_used} gal used (${s.fuel_start} → ${s.fuel_end})` : '—')}
+      ${row('Altitude', `${s.alt_max ?? '—'} ft max · density altitude ${s.da_max ?? '—'} ft max`)}
+      ${row('Speed', `IAS ${s.ias_max ?? '—'} · TAS ${s.tas_max ?? '—'} · GS ${s.gs_max ?? '—'} kt max`)}
+      ${row('G', `${s.g_min ?? '—'} to ${s.g_max ?? '—'}`)}
+      ${row('Volts', `${s.volts_min_run ?? '—'}–${s.volts_max ?? '—'}`)}
+      ${row('OAT', `${s.oat_min ?? '—'} to ${s.oat_max ?? '—'} °F`)}
+    </table></div>
+    <div class="card"><b>Track</b>${trackMap(tr)}</div>
+    <div class="card"><b>Altitude and airspeed</b>${lineChart({ x: se.t || [], lines: [{ name: 'Altitude ÷ 100 (ft)', v: (se.alt || []).map(v => v == null ? null : v / 100), color: C[0] }, { name: 'IAS (kt)', v: se.ias || [], color: C[1] }], xfmt: mins })}</div>
+    <div class="card"><b>CHT</b>${lineChart({ x: se.t || [], lines: (se.cht || []).map((v, i) => ({ name: 'CHT' + (i + 1), v, color: C[i] })), refs: [[400, '400 desired'], [450, '450 max']], unit: '°F', xfmt: mins })}</div>
+    <div class="card"><b>EGT</b>${lineChart({ x: se.t || [], lines: (se.egt || []).map((v, i) => ({ name: 'EGT' + (i + 1), v, color: C[i] })), unit: '°F', xfmt: mins })}</div>
+    <div class="card"><b>Oil</b>${lineChart({ x: se.t || [], lines: [{ name: 'Oil temp °F', v: se.oilT || [], color: C[2] }, { name: 'Oil pressure psi', v: se.oilP || [], color: C[0] }], refs: [[250, 'oil 250°F']], xfmt: mins })}</div>
+    <div class="card"><b>RPM and fuel flow</b>${lineChart({ x: se.t || [], lines: [{ name: 'RPM ÷ 100', v: (se.rpm || []).map(v => v == null ? null : v / 100), color: C[0] }, { name: 'Fuel flow gph', v: se.ff || [], color: C[2] }], xfmt: mins })}</div>
+    <div class="card"><label>Notes</label><textarea id="fn">${esc(f.notes || '')}</textarea><div class="row" style="margin-top:8px"><button id="fsave">Save notes</button><button class="sec" id="fdel">Delete flight</button></div></div>`;
+  $('#fsave').onclick = async () => { await send('PUT', 'flights/' + id, { notes: $('#fn').value }); route(); };
+  $('#fdel').onclick = async () => { if (!confirm('Delete this flight from the app?')) return; await send('DELETE', 'flights/' + id, {}, { queue: false }); location.hash = '#/flights'; };
+}
+
 // ---------- big number pad for tach entry ----------
 function numPad(title, current) {
   return new Promise(done => {
@@ -726,7 +899,7 @@ async function viewDoc(q) {
 
 // ---------- navigation: Back button in the header ----------
 const TOP = ['', 'squawks', 'guides', 'jobs', 'logbook', 'checklists', 'poh', 'llc'];
-const PARENT = { squawk: '#/squawks', due: '#/', guide: '#/guides', job: '#/jobs', close: '#/jobs', report: '#/jobs', compliance: '#/guides', 'compliance-edit': '#/compliance', 'logbook-new': '#/logbook', 'logbook-edit': '#/logbook', 'llc-add': '#/llc', view: '#/' };
+const PARENT = { squawk: '#/squawks', due: '#/', guide: '#/guides', job: '#/jobs', close: '#/jobs', report: '#/jobs', compliance: '#/guides', 'compliance-edit': '#/compliance', 'logbook-new': '#/logbook', 'logbook-edit': '#/logbook', 'llc-add': '#/llc', view: '#/', flights: '#/logbook', 'flights-import': '#/flights', flight: '#/flights' };
 let NAV_DEPTH = 0;
 function setBack(p, q) {
   const b = $('#back'); if (!b) return;
@@ -745,7 +918,7 @@ async function route() {
   const [path, qs] = h.split('?'); const q = new URLSearchParams(qs || '');
   const p = path.split('/').filter(Boolean);
   setBack(p, q);
-  document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + (p[0] || '') || (p[0] === 'job' && a.getAttribute('href') === '#/jobs') || ((p[0] === 'guide' || (p[0] || '').startsWith('compliance')) && a.getAttribute('href') === '#/guides') || (p[0] && p[0].startsWith('logbook') && a.getAttribute('href') === '#/logbook') || (p[0] === 'llc-add' && a.getAttribute('href') === '#/llc')));
+  document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + (p[0] || '') || (p[0] === 'job' && a.getAttribute('href') === '#/jobs') || ((p[0] === 'guide' || (p[0] || '').startsWith('compliance')) && a.getAttribute('href') === '#/guides') || (p[0] && (p[0].startsWith('logbook') || p[0].startsWith('flight')) && a.getAttribute('href') === '#/logbook') || (p[0] === 'llc-add' && a.getAttribute('href') === '#/llc')));
   try {
     if (!p.length) await viewStatus();
     else if (p[0] === 'squawks' && p[1] === 'new') viewSquawkNew(q.get('job'));
@@ -762,6 +935,9 @@ async function route() {
     else if (p[0] === 'compliance') await viewCompliance();
     else if (p[0] === 'poh') viewPOH();
     else if (p[0] === 'view') await viewDoc(q);
+    else if (p[0] === 'flights') await viewFlights();
+    else if (p[0] === 'flights-import') viewFlightsImport();
+    else if (p[0] === 'flight') await viewFlight(p[1]);
     else if (p[0] === 'checklists') await viewChecklists(p[1]);
     else if (p[0] === 'llc') await viewLLC();
     else if (p[0] === 'llc-add') viewLLCAdd();

@@ -231,6 +231,26 @@ async function api(request, env, url, email) {
     }
   }
 
+  if (res === 'flights') {
+    const LIST = 'id,start_utc,end_utc,date,duration_min,air_min,hobbs_start,hobbs_end,summary,notes,created_at,created_by';
+    if (m === 'GET' && !id) return json((await db.prepare(`SELECT ${LIST} FROM flights ORDER BY start_utc DESC`).all()).results);
+    if (m === 'GET' && id) { const f = await db.prepare('SELECT * FROM flights WHERE id=?').bind(id).first(); return f ? json(f) : json({ error: 'not found' }, 404); }
+    if (m === 'POST' && !id) {
+      const b = await body(request); const list = Array.isArray(b.flights) ? b.flights : [];
+      let added = 0, skipped = 0;
+      for (const f of list) {
+        if (!f.start_utc) continue;
+        const r = await db.prepare('INSERT OR IGNORE INTO flights (start_utc,end_utc,date,duration_min,air_min,hobbs_start,hobbs_end,summary,track,series,notes,created_at,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+          .bind(f.start_utc, f.end_utc || null, f.date || null, f.duration_min ?? null, f.air_min ?? null, f.hobbs_start ?? null, f.hobbs_end ?? null,
+            JSON.stringify(f.summary || {}), JSON.stringify(f.track || []), JSON.stringify(f.series || {}), f.notes || null, now(), email).run();
+        if (r.meta.changes) added++; else skipped++;
+      }
+      return json({ added, skipped });
+    }
+    if (m === 'PUT' && id) { const b = await body(request); await db.prepare('UPDATE flights SET notes=? WHERE id=?').bind(b.notes || null, id).run(); return json({ ok: true }); }
+    if (m === 'DELETE' && id) { await db.prepare('DELETE FROM flights WHERE id=?').bind(id).run(); return json({ ok: true }); }
+  }
+
   if (res === 'docs') {
     if (m === 'GET' && !id) return json((await db.prepare('SELECT * FROM docs ORDER BY category, doc_date DESC, title').all()).results);
     if (m === 'POST' && !id) {
