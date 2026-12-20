@@ -206,9 +206,26 @@ async function api(request, env, url, email) {
     }
   }
 
-  if (res === 'logbook' && m === 'GET') {
-    const r = await db.prepare('SELECT * FROM logbook ORDER BY date DESC, id DESC LIMIT 500').all();
-    return json(r.results);
+  if (res === 'logbook') {
+    if (m === 'GET') {
+      const r = await db.prepare('SELECT * FROM logbook ORDER BY date DESC, id DESC LIMIT 2000').all();
+      return json(r.results);
+    }
+    const cols = ['date', 'tach', 'hobbs', 'book', 'kind', 'text', 'signed_by'];
+    if (m === 'POST' && !id) {
+      const b = await body(request);
+      if (!b.text || !b.date) return json({ error: 'date and text required' }, 400);
+      const r = await db.prepare(`INSERT INTO logbook (${cols.join(',')},source,created_at,updated_at,updated_by) VALUES (?,?,?,?,?,?,?,'manual',?,?,?)`)
+        .bind(...cols.map(c => b[c] === '' || b[c] == null ? null : b[c]), now(), now(), email).run();
+      return json({ id: r.meta.last_row_id });
+    }
+    if (m === 'PUT' && id) {
+      const b = await body(request);
+      const set = cols.filter(c => c in b);
+      await db.prepare(`UPDATE logbook SET ${set.map(c => c + '=?').join(',')}, uncertain=COALESCE(?,uncertain), updated_at=?, updated_by=? WHERE id=?`)
+        .bind(...set.map(c => b[c] === '' ? null : b[c]), b.uncertain == null ? null : (b.uncertain ? 1 : 0), now(), email, id).run();
+      return json({ ok: true });
+    }
   }
 
   return json({ error: 'not found' }, 404);

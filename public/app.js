@@ -384,10 +384,55 @@ async function viewJobs() {
   const list = await get('jobs');
   app.innerHTML = `<h1>Jobs</h1>${list.map(j => `<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/${j.status === 'closed' ? 'report' : 'job'}/${j.id}"><div class="spread"><b>${esc(j.title)}</b><span class="chip ${j.status === 'closed' ? 'closed' : 'deferred'}">${j.status}</span></div><div class="muted small">${fmtDate(j.opened_at)} · ${esc(who(j.opened_by))}${j.tach_end ? ' · tach ' + j.tach_end : ''}</div></a>`).join('') || '<p class="muted">No jobs yet.</p>'}`;
 }
+const KINDS = { inspection: 'Inspection', service: 'Oil / service', repair: 'Repair', alteration: 'Alteration', test: 'Test / check', sb: 'SB / AD', weight: 'Weight & balance', certification: 'Certification', document: 'Document', other: 'Other' };
 async function viewLogbook() {
-  const list = await get('logbook');
-  app.innerHTML = `<h1>Logbook</h1><p class="muted small">Entries made in this app. The scanned airframe log (2008–2024) is being added.</p>
-  ${list.map(e => `<div class="card"><div class="muted small">${fmtDate(e.date)}${e.tach ? ' · tach ' + e.tach : ''} · ${esc(e.book || '')} · ${esc(who(e.signed_by))}</div><pre class="logtext">${esc(e.text)}</pre>${e.job_id ? `<a href="#/report/${e.job_id}">Report</a>` : ''}</div>`).join('') || '<p class="muted">No entries yet.</p>'}`;
+  const all = await get('logbook');
+  const q = new URLSearchParams(location.hash.split('?')[1] || '');
+  const book = q.get('book') || '', kind = q.get('kind') || '', term = (q.get('q') || '').toLowerCase();
+  const list = all.filter(e => (!book || e.book === book) && (!kind || e.kind === kind) &&
+    (!term || (e.text + ' ' + (e.signed_by || '') + ' ' + e.date).toLowerCase().includes(term)));
+  const sel = (id, opts, v) => `<select id="${id}"><option value="">All</option>${Object.entries(opts).map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  const years = {}; list.forEach(e => { const y = (e.date || '').slice(0, 4); (years[y] = years[y] || []).push(e); });
+  app.innerHTML = `<div class="spread"><h1>Logbook</h1><a class="btn" href="#/logbook-new">New entry</a></div>
+  <div class="card noprint"><input id="lq" placeholder="Search: oil, ELT, SB-00036, Keck…" value="${esc(q.get('q') || '')}">
+    <div class="row" style="margin-top:6px"><div style="flex:1"><label>Book</label>${sel('lb', { airframe: 'Airframe', engine: 'Engine', propeller: 'Propeller' }, book)}</div>
+    <div style="flex:1"><label>Type</label>${sel('lk', KINDS, kind)}</div></div>
+    <div class="muted small" style="margin-top:6px">${list.length} of ${all.length} entries. Scanned airframe log 2008–2024 plus entries made here.</div></div>
+  ${Object.keys(years).sort().reverse().map(y => `<h2>${esc(y)}</h2>${years[y].map(logCard).join('')}`).join('') || '<p class="muted">No entries match.</p>'}
+  <div class="noprint"><button class="sec" onclick="print()">Print this list</button></div>`;
+  const go = () => { const p = new URLSearchParams(); if ($('#lq').value) p.set('q', $('#lq').value); if ($('#lb').value) p.set('book', $('#lb').value); if ($('#lk').value) p.set('kind', $('#lk').value); location.hash = '#/logbook' + (p.toString() ? '?' + p : ''); };
+  $('#lq').onchange = go; $('#lb').onchange = go; $('#lk').onchange = go;
+}
+function logCard(e) {
+  return `<div class="card"><div class="spread"><div class="small"><b>${fmtDate(e.date)}</b>${e.tach != null ? ' · tach ' + e.tach : ''}${e.hobbs != null ? ' · Hobbs ' + e.hobbs : ''}</div>
+    <span class="chip NONE">${esc(e.book || '')}${e.kind ? ' · ' + esc(KINDS[e.kind] || e.kind) : ''}</span></div>
+    ${e.uncertain ? '<div class="caution small">Date or figures uncertain in the original. Check the scan.</div>' : ''}
+    <p style="margin:6px 0">${esc(e.text)}</p>
+    <div class="muted small">${esc(e.signed_by || '')}</div>
+    <div class="row small noprint" style="margin-top:4px">${e.scan_page ? `<a href="#" data-page="/logbook-scans/p-${String(e.scan_page).padStart(2, '0')}.jpg" data-cap="Airframe log scan, page ${e.scan_page}" data-pdf="/logbook-scans/p-${String(e.scan_page).padStart(2, '0')}.jpg">📄 Scan p.${e.scan_page}</a>` : ''}
+    ${e.job_id ? `<a href="#/report/${e.job_id}">Report</a>` : ''}<a href="#/logbook-edit/${e.id}">Edit</a></div></div>`;
+}
+async function viewLogEdit(id) {
+  const e = id ? (await get('logbook')).find(x => String(x.id) === String(id)) : { date: today(), book: 'airframe', kind: 'repair', signed_by: who(ME.email) };
+  if (!e) { app.innerHTML = '<p>Not found.</p>'; return; }
+  const opt = (o, v) => Object.entries(o).map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  app.innerHTML = `<h1>${id ? 'Edit entry' : 'New logbook entry'}</h1><div class="card">
+    <div class="row"><div style="flex:1"><label>Date</label><input id="e_date" type="date" value="${esc(e.date || '')}"></div>
+    <div style="flex:1"><label>Tach</label><input id="e_tach" type="number" step="any" value="${esc(e.tach ?? '')}"></div>
+    <div style="flex:1"><label>Hobbs</label><input id="e_hobbs" type="number" step="any" value="${esc(e.hobbs ?? '')}"></div></div>
+    <div class="row"><div style="flex:1"><label>Book</label><select id="e_book">${opt({ airframe: 'Airframe', engine: 'Engine', propeller: 'Propeller' }, e.book)}</select></div>
+    <div style="flex:1"><label>Type</label><select id="e_kind">${opt(KINDS, e.kind)}</select></div></div>
+    <label>Entry</label><textarea id="e_text" style="min-height:180px">${esc(e.text || '')}</textarea>
+    <label>Signed by (name, certificate)</label><input id="e_signed_by" value="${esc(e.signed_by || '')}">
+    ${id ? `<label style="color:var(--ink)"><input type="checkbox" id="e_unc" style="width:auto" ${e.uncertain ? 'checked' : ''}> Mark as uncertain</label>` : ''}
+    <div class="row" style="margin-top:12px"><button id="save">Save</button><a class="btn sec" href="#/logbook">Cancel</a></div>
+    ${e.updated_by ? `<p class="muted small">Last edited ${fmtDate(e.updated_at)} by ${esc(who(e.updated_by))}</p>` : ''}</div>`;
+  $('#save').onclick = async () => {
+    const b = {}; for (const k of ['date', 'tach', 'hobbs', 'book', 'kind', 'text', 'signed_by']) b[k] = $('#e_' + k).value;
+    if (id) b.uncertain = $('#e_unc').checked;
+    if (!b.text.trim()) return alert('Write the entry text.');
+    await send(id ? 'PUT' : 'POST', id ? 'logbook/' + id : 'logbook', b); location.hash = '#/logbook';
+  };
 }
 
 // ---------- router ----------
@@ -395,7 +440,7 @@ async function route() {
   const h = location.hash.slice(1) || '/';
   const [path, qs] = h.split('?'); const q = new URLSearchParams(qs || '');
   const p = path.split('/').filter(Boolean);
-  document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + (p[0] || '') || (p[0] === 'job' && a.getAttribute('href') === '#/jobs') || (p[0] === 'guide' && a.getAttribute('href') === '#/guides')));
+  document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + (p[0] || '') || (p[0] === 'job' && a.getAttribute('href') === '#/jobs') || (p[0] === 'guide' && a.getAttribute('href') === '#/guides') || (p[0] && p[0].startsWith('logbook') && a.getAttribute('href') === '#/logbook')));
   try {
     if (!p.length) await viewStatus();
     else if (p[0] === 'squawks' && p[1] === 'new') viewSquawkNew(q.get('job'));
@@ -409,6 +454,8 @@ async function route() {
     else if (p[0] === 'report') await viewReport(p[1]);
     else if (p[0] === 'jobs') await viewJobs();
     else if (p[0] === 'logbook') await viewLogbook();
+    else if (p[0] === 'logbook-new') await viewLogEdit(null);
+    else if (p[0] === 'logbook-edit') await viewLogEdit(p[1]);
     else app.innerHTML = '<p>Not found.</p>';
   } catch (e) {
     app.innerHTML = `<div class="card"><b>Couldn't load.</b><p class="muted">${esc(e.message)}</p><p class="muted small">If you were signed out, reload to sign in again.</p></div>`;
