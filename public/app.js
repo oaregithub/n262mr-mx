@@ -97,7 +97,7 @@ document.addEventListener('click', e => {
   const a = e.target.closest('a[data-page]');
   if (a) {
     e.preventDefault();
-    lightbox(`<div class="cap">${esc(a.dataset.cap)} · <a style="color:#9cf" href="${a.dataset.pdf}" target="_blank">open full size</a></div><img src="${a.dataset.page}" alt="">`);
+    lightbox(`<div class="cap">${esc(a.dataset.cap)} · <a style="color:#9cf" href="${(() => { const [f, h] = a.dataset.pdf.split('#page='); return pdfLink(f, a.dataset.cap, h); })()}">open full size</a></div><img src="${a.dataset.page}" alt="">`);
     return;
   }
   const f = e.target.closest('img.fig');
@@ -581,9 +581,9 @@ const POH = { file: '/poh/N262MR_POH_Rev2_DRAFT.pdf', title: "Pilot's Operating 
 function viewPOH() {
   app.innerHTML = `<h1>POH</h1><div class="card"><b>${esc(POH.title)}</b>
     <p class="muted small">As is: the Rev 2 draft, 102 pages. Sections 6, 8 and 9 are not written yet. Opens in the iPhone/iPad PDF viewer; works offline once opened.</p>
-    <div class="row"><a class="btn" href="${POH.file}" target="_blank">Open the POH</a><a class="btn sec" href="/poh/N262MR_POH_original_2008.pdf" target="_blank">Open the original POH</a></div>
+    <div class="row"><a class="btn" href="${pdfLink(POH.file, 'POH Rev 2 (draft)')}">Open the POH</a><a class="btn sec" href="${pdfLink('/poh/N262MR_POH_original_2008.pdf', 'Original POH (Rangan, 2008)')}">Open the original POH</a></div>
     <p class="muted small">Original POH: Rangan's 1 July 2008 handbook, a later scan (23 pages, 2-up, some pages duplicated).</p></div>
-    <h2>Go to a section</h2>${POH.sections.map(([t, p]) => `<a class="card" style="display:block;color:inherit;text-decoration:none" href="${POH.file}#page=${p}" target="_blank"><b>${esc(t)}</b><div class="muted small">PDF page ${p}</div></a>`).join('')}`;
+    <h2>Go to a section</h2>${POH.sections.map(([t, p]) => `<a class="card" style="display:block;color:inherit;text-decoration:none" href="${pdfLink(POH.file, t, p)}"><b>${esc(t)}</b><div class="muted small">PDF page ${p}</div></a>`).join('')}`;
 }
 
 // ---------- flight checklists ----------
@@ -597,7 +597,7 @@ async function viewChecklists(listId) {
       <p class="muted small">${esc(CHK.source)}. Emergency procedures are in the POH, Section 3.</p>
       ${CHK.lists.map(l => { const items = l.items.filter(i => i.item); const n = items.filter((i, k) => st[l.id + ':' + l.items.indexOf(i)]).length;
         return `<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/checklists/${l.id}"><div class="spread"><b>${esc(l.title)}</b><span class="chip ${n === items.length ? 'OK' : n ? 'SOON' : 'NONE'}">${n}/${items.length}</span></div></a>`; }).join('')}
-      <div class="row noprint"><a class="btn sec" href="${POH.file}#page=39" target="_blank">Emergency procedures (POH §3)</a></div>`;
+      <div class="row noprint"><a class="btn sec" href="${pdfLink(POH.file, 'POH Section 3: Emergency procedures', 39)}">Emergency procedures (POH §3)</a></div>`;
     $('#resetAll').onclick = () => { localStorage.removeItem(chkKey); route(); };
     return;
   }
@@ -622,7 +622,7 @@ async function viewLLC() {
   const by = {}; docs.forEach(d => (by[d.category] = by[d.category] || []).push(d));
   app.innerHTML = `<div class="spread"><h1>N262MR, LLC</h1><a class="btn" href="#/llc-add">Add document</a></div>
     <div class="card small">Owner of N262MR (RV-7A, S/N 72759). Members: Ed Stratford and Joe Dale. Documents here are stored privately in the app's Cloudflare storage, visible only to the two of you.</div>
-    ${DOC_CATS.filter(c => by[c]).map(c => `<h2>${esc(c)}</h2>${by[c].map(d => `<div class="card"><div class="spread"><a href="/api/docs/${d.id}" target="_blank"><b>${esc(d.title)}</b></a><span class="muted small">${d.doc_date ? fmtDate(d.doc_date) : ''}</span></div>
+    ${DOC_CATS.filter(c => by[c]).map(c => `<h2>${esc(c)}</h2>${by[c].map(d => `<div class="card"><div class="spread"><a href="${/\.pdf$/i.test(d.filename || '') || /\.(jpe?g|png|gif|webp)$/i.test(d.filename || '') ? pdfLink('/api/docs/' + d.id, d.title) + (/\.pdf$/i.test(d.filename || '') ? '&kind=pdf' : '') : '/api/docs/' + d.id}"><b>${esc(d.title)}</b></a><span class="muted small">${d.doc_date ? fmtDate(d.doc_date) : ''}</span></div>
       ${d.notes ? `<div class="small">${esc(d.notes)}</div>` : ''}<div class="muted small">${esc(d.filename || '')} · ${Math.round((d.size || 0) / 1024)} KB · added ${fmtDate(d.created_at)} by ${esc(who(d.created_by))} · <a href="#" data-del="${d.id}">delete</a></div></div>`).join('')}`).join('')
       || '<p class="muted">No documents yet. Tap Add document to upload the operating agreement, bill of sale, EIN letter, registration and insurance.</p>'}`;
   app.querySelectorAll('[data-del]').forEach(a => a.onclick = async e => { e.preventDefault(); if (!confirm('Delete this document from the app?')) return; await send('DELETE', 'docs/' + a.dataset.del, {}, { queue: false }); route(); });
@@ -649,11 +649,66 @@ function viewLLCAdd() {
   };
 }
 
+// ---------- in-app document viewer (PDFs stay inside the app, with a Back button) ----------
+function pdfLink(src, title, page) { const q = new URLSearchParams({ src, t: title || '' }); if (page) q.set('page', page); return '#/view?' + q; }
+let PDFJS = null;
+async function viewDoc(q) {
+  const src = q.get('src') || '', title = q.get('t') || 'Document', page = +(q.get('page') || 1);
+  const isPdf = /\.pdf($|[?#])/i.test(src) || q.get('kind') === 'pdf';
+  app.innerHTML = `<div class="spread"><h1 style="font-size:18px">${esc(title)}</h1><span class="muted small" id="pg"></span></div>
+    <div id="pdfpages" class="pdfpages"><p class="muted">Opening…</p></div>
+    <p class="small noprint"><a href="${esc(src)}" target="_blank" rel="noopener">Open in the system viewer ↗</a></p>`;
+  if (!isPdf) { $('#pdfpages').innerHTML = `<img src="${esc(src)}" alt="" style="width:100%;background:#fff">`; return; }
+  try {
+    if (!PDFJS) { PDFJS = await import('/vendor/pdfjs/pdf.min.mjs'); PDFJS.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/pdf.worker.min.mjs'; }
+    const doc = await PDFJS.getDocument({ url: src, isEvalSupported: false }).promise;
+    if (!location.hash.startsWith('#/view')) return;
+    const box = $('#pdfpages'); box.innerHTML = '';
+    const first = await doc.getPage(1), vp1 = first.getViewport({ scale: 1 });
+    const holders = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const d = document.createElement('div'); d.className = 'pdfpage'; d.dataset.n = i; d.style.aspectRatio = `${vp1.width} / ${vp1.height}`;
+      d.innerHTML = `<span class="pn">${i}</span>`; box.appendChild(d); holders.push(d);
+    }
+    const draw = async d => {
+      if (d.dataset.done) return; d.dataset.done = 1;
+      const pg = await doc.getPage(+d.dataset.n), w = d.clientWidth || box.clientWidth, base = pg.getViewport({ scale: 1 });
+      const scale = (w / base.width) * Math.min(devicePixelRatio || 1, 2), vp = pg.getViewport({ scale });
+      const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; d.style.aspectRatio = `${base.width} / ${base.height}`;
+      await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; d.prepend(c);
+    };
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) draw(e.target); }), { rootMargin: '600px 0px' });
+    const mark = () => { const el = $('#pg'); if (!el) return removeEventListener('scroll', mark); const y = innerHeight / 3; const h = holders.find(d => d.getBoundingClientRect().bottom > y) || holders[0]; el.textContent = `page ${h.dataset.n} of ${doc.numPages}`; };
+    addEventListener('scroll', mark, { passive: true }); setTimeout(mark, 300);
+    holders.forEach(h => io.observe(h));
+    const target = holders[Math.min(Math.max(page, 1), doc.numPages) - 1];
+    if (page > 1) setTimeout(() => target.scrollIntoView(), 50);
+  } catch (e) {
+    $('#pdfpages').innerHTML = `<div class="card">Couldn't open this document here (${esc(e.message)}). ${navigator.onLine ? '' : 'You are offline; it may not be saved on this device yet. '}Use the link below.</div>`;
+  }
+}
+
+// ---------- navigation: Back button in the header ----------
+const TOP = ['', 'squawks', 'guides', 'jobs', 'logbook', 'checklists', 'poh', 'llc'];
+const PARENT = { squawk: '#/squawks', due: '#/', guide: '#/guides', job: '#/jobs', close: '#/jobs', report: '#/jobs', compliance: '#/guides', 'compliance-edit': '#/compliance', 'logbook-new': '#/logbook', 'logbook-edit': '#/logbook', 'llc-add': '#/llc', view: '#/' };
+let NAV_DEPTH = 0;
+function setBack(p, q) {
+  const b = $('#back'); if (!b) return;
+  const top = !p.length || (TOP.includes(p[0]) && !p[1] && !(p[0] === 'logbook' && q.toString()));
+  b.hidden = top;
+}
+function goBack() {
+  const p = (location.hash.slice(1).split('?')[0]).split('/').filter(Boolean);
+  if (p[0] === 'view' && NAV_DEPTH > 0) { BACKING = true; history.back(); return; }
+  location.hash = (p[0] === 'checklists' && p[1]) ? '#/checklists' : (p[0] === 'squawks' ? '#/squawks' : (PARENT[p[0]] || '#/'));
+}
+
 // ---------- router ----------
 async function route() {
   const h = location.hash.slice(1) || '/';
   const [path, qs] = h.split('?'); const q = new URLSearchParams(qs || '');
   const p = path.split('/').filter(Boolean);
+  setBack(p, q);
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + (p[0] || '') || (p[0] === 'job' && a.getAttribute('href') === '#/jobs') || ((p[0] === 'guide' || (p[0] || '').startsWith('compliance')) && a.getAttribute('href') === '#/guides') || (p[0] && p[0].startsWith('logbook') && a.getAttribute('href') === '#/logbook') || (p[0] === 'llc-add' && a.getAttribute('href') === '#/llc')));
   try {
     if (!p.length) await viewStatus();
@@ -670,6 +725,7 @@ async function route() {
     else if (p[0] === 'logbook') await viewLogbook();
     else if (p[0] === 'compliance') await viewCompliance();
     else if (p[0] === 'poh') viewPOH();
+    else if (p[0] === 'view') await viewDoc(q);
     else if (p[0] === 'checklists') await viewChecklists(p[1]);
     else if (p[0] === 'llc') await viewLLC();
     else if (p[0] === 'llc-add') viewLLCAdd();
@@ -682,7 +738,15 @@ async function route() {
   }
   scrollTo(0, 0);
 }
-addEventListener('hashchange', () => { $('#lightbox').hidden = true; route(); });
+let BACKING = false;
+addEventListener('hashchange', () => { $('#lightbox').hidden = true; if (BACKING) { NAV_DEPTH = Math.max(0, NAV_DEPTH - 1); BACKING = false; } else NAV_DEPTH++; route(); });
+addEventListener('popstate', () => { });
+(() => { // splash: photo of 2MR for ~1.5 s on open; tap to skip
+  const sp = $('#splash'); if (!sp) return;
+  const hide = () => { sp.classList.add('gone'); setTimeout(() => sp.remove(), 700); };
+  sp.onclick = hide; setTimeout(hide, 1600);
+})();
+$('#back') && ($('#back').onclick = goBack);
 (async () => {
   netBadge();
   try { ME = await get('me'); } catch { }
