@@ -1,0 +1,2 @@
+UPDATE due_items SET item='Engine 100-hour inspection', interval_hours=100, source='Superior SVMM01 05-20-00 (100 hr inspection)', notes='Changed from the 50-hour inspection at Ed''s request, 12/20/2026. Oil and filter change tracked separately.', updated_at='2026-12-20', updated_by='edstratford@gmail.com' WHERE item='Engine 50-hour inspection';
+UPDATE due_items SET source='Superior SVMM01 05-20-00 (oil and filter every 50 hr)', notes='Last done 10/10/2026 at 1499.9. Closing an oil change job resets this.' WHERE item='Oil and filter change';

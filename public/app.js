@@ -73,7 +73,8 @@ function dueCalc(it, tach) {
   let status = 'NONE';
   if (days != null || hrs != null) {
     status = 'OK';
-    if ((days != null && days <= 30) || (hrs != null && hrs <= 5)) status = 'SOON';
+    const hrWarn = /TBO|overhaul/i.test(it.item || '') ? 100 : 10; // Ed: yellow 2 months out; 10 tach hours (100 for TBO / overhauls)
+    if ((days != null && days <= 61) || (hrs != null && hrs <= hrWarn)) status = 'SOON';
     if ((days != null && days < 0) || (hrs != null && hrs < 0)) status = 'OVERDUE';
   }
   return { nextDate, nextTach, days, hrs, status };
@@ -147,7 +148,7 @@ async function viewStatus() {
     <a class="btn emerg noprint" href="#/emergency">Emergency checklists</a>
     <div class="row noprint" style="margin:12px 0"><a class="btn yellow" href="#/squawks/new">New squawk</a><a class="btn sec" href="#/flights-import">Import flight log</a></div>
     <h2>Due items</h2>
-    ${due.map(d => `<div class="card"><div class="spread"><div><b>${esc(d.item)}</b><div class="muted small">${esc(d.source || '')}</div></div><span class="chip ${d.c.status}">${d.c.status === 'NONE' ? 'no data' : d.c.status}</span></div>
+    ${due.map(d => `<div class="card due-${d.c.status}"><div class="spread"><div><b>${esc(d.item)}</b><div class="muted small">${esc(d.source || '')}</div></div><span class="chip ${d.c.status}">${d.c.status === 'NONE' ? 'no data' : d.c.status}</span></div>
       <div class="small" style="margin-top:4px">${d.c.nextDate ? `Due ${fmtDate(d.c.nextDate)} (${d.c.days} days)` : ''}${d.c.nextDate && d.c.nextTach != null ? ' · ' : ''}${d.c.nextTach != null ? `Due at ${d.c.nextTach.toFixed(1)} tach (${d.c.hrs != null ? d.c.hrs.toFixed(1) + ' hr' : '?'})` : ''}</div>
       <div class="muted small">Last done ${fmtDate(d.last_date) || '—'}${d.last_tach != null ? ' at ' + d.last_tach : ''}${d.notes ? ' · ' + esc(d.notes) : ''} <a href="#/due/${d.id}">edit</a></div></div>`).join('')}
     ${s.squawks.length ? `<h2>Open squawks</h2>${s.squawks.map(squawkCard).join('')}` : ''}`;

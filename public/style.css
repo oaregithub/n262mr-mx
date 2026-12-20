@@ -102,3 +102,5 @@ nav#tabs a{font-size:10.5px}
 .emcard{display:flex;align-items:center;justify-content:center;text-align:center;min-height:74px;padding:10px;border-radius:12px;background:var(--over);color:#fff;font-weight:800;font-size:17px;text-decoration:none}
 .emchk .chkrow{font-size:19px;font-weight:600}
 .emnote{font-weight:800;color:var(--over);padding:10px 4px;font-size:17px;border-bottom:1px solid var(--line)}
+.card.due-SOON{background:#fff3c4;border-color:#e8c547}
+.card.due-OVERDUE{background:#fde2df;border-color:#e59a92}
