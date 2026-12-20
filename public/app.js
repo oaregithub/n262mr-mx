@@ -104,6 +104,24 @@ document.addEventListener('click', e => {
   if (f) lightbox(`<div class="cap">${esc(f.alt)}</div><img src="${f.src}" alt="">`);
 });
 
+// ---------- offline: keep a copy of all data on the device ----------
+let OFFLINE = null;
+const offlineText = () => !OFFLINE ? 'Checking offline copy…' : OFFLINE.saved >= OFFLINE.total
+  ? `✅ Ready offline: all ${OFFLINE.total} files saved on this device. Data saved ${fmtDate(localStorage.getItem('n262mr-warm') || '')}.`
+  : `⏳ Saving for offline: ${OFFLINE.saved} of ${OFFLINE.total} files. Keep the app open with a signal.`;
+function askOffline() { navigator.serviceWorker && navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage('offline-status'); }
+async function warmOffline() {
+  if (!navigator.onLine) return askOffline();
+  try {
+    const [, , jobs, logbook] = await Promise.all([get('status'), get('squawks'), get('jobs'), get('logbook'), get('compliance'), get('docs')]);
+    for (const j of jobs.slice(0, 40)) await get('jobs/' + j.id).catch(() => { });
+    const photoIds = logbook.flatMap(e => (e.photos || []).map(p => p.id));
+    for (const id of photoIds) await fetch('/api/photos/' + id).catch(() => { });
+    localStorage.setItem('n262mr-warm', today());
+  } catch { }
+  askOffline(); setTimeout(askOffline, 8000);
+}
+
 // ---------- views ----------
 async function viewStatus() {
   const s = await get('status');
@@ -121,6 +139,7 @@ async function viewStatus() {
       <button class="sm sec" id="setTach">Update</button></div></div>
       ${s.tach ? `<div class="muted small">Tach set ${fmtDate(s.tach.updated_at)} by ${esc(who(s.tach.updated_by))}</div>` : ''}
     </div>
+    <div class="muted small noprint" id="offline" style="margin:-4px 0 10px">${offlineText()}</div>
     ${s.openJobs.length ? `<h2>Jobs in progress</h2>${s.openJobs.map(j => `<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/job/${j.id}"><b>${esc(j.title)}</b> <span class="muted small">opened ${fmtDate(j.opened_at)} by ${esc(who(j.opened_by))}</span></a>`).join('')}` : ''}
     <div class="row noprint" style="margin:12px 0"><button id="startOil">Start oil change</button><button class="sec" id="startCI">Start condition inspection</button><a class="btn sec" href="#/compliance">SB / AD review</a><a class="btn sec" href="#/squawks/new">New squawk</a></div>
     <h2>Due items</h2>
@@ -134,6 +153,7 @@ async function viewStatus() {
   };
   $('#startOil').onclick = () => startJob('oil-change', tach);
   $('#startCI').onclick = () => startJob('condition-inspection', tach);
+  askOffline();
 }
 
 function squawkCard(q) {
@@ -668,5 +688,9 @@ addEventListener('hashchange', () => { $('#lightbox').hidden = true; route(); })
   try { ME = await get('me'); } catch { }
   await flush();
   route();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js');
+    navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'offline-status') { OFFLINE = e.data; const el = $('#offline'); if (el) el.innerHTML = offlineText(); } });
+  }
+  setTimeout(warmOffline, 1500);
 })();
