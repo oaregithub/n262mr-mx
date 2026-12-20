@@ -4,6 +4,7 @@
 
 const enc = new TextEncoder();
 let jwksCache = null;
+let lastAud = null;
 
 function b64urlToBytes(s) {
   s = s.replace(/-/g, '+').replace(/_/g, '/');
@@ -14,7 +15,7 @@ function b64urlToBytes(s) {
 async function verifyAccess(request, env) {
   if (env.DEV_USER) return env.DEV_USER; // local `wrangler dev` only (set in .dev.vars)
   const token = request.headers.get('Cf-Access-Jwt-Assertion');
-  if (!token || !env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) return null;
+  if (!token || !env.ACCESS_TEAM_DOMAIN) return null;
   const [h, p, sig] = token.split('.');
   const header = JSON.parse(new TextDecoder().decode(b64urlToBytes(h)));
   const payload = JSON.parse(new TextDecoder().decode(b64urlToBytes(p)));
@@ -27,8 +28,13 @@ async function verifyAccess(request, env) {
   const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
   const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64urlToBytes(sig), enc.encode(`${h}.${p}`));
   if (!ok) return null;
+  if (payload.iss !== `https://${env.ACCESS_TEAM_DOMAIN}`) return null;
   const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
-  if (!aud.includes(env.ACCESS_AUD)) return null;
+  // Pin to this app's AUD tag when one is configured; until then any token from the team is accepted
+  // (the email allowlist below still applies).
+  const pinned = env.ACCESS_AUD && !env.ACCESS_AUD.startsWith('REPLACE');
+  if (pinned && !aud.includes(env.ACCESS_AUD)) return null;
+  lastAud = aud;
   if (payload.exp * 1000 < Date.now()) return null;
   return payload.email || null;
 }
@@ -67,7 +73,7 @@ async function api(request, env, url, email) {
   const parts = url.pathname.replace(/^\/api\//, '').split('/').filter(Boolean);
   const [res, id, sub] = parts;
 
-  if (res === 'me') return json({ email, names: env.USER_NAMES ? JSON.parse(env.USER_NAMES) : {} });
+  if (res === 'me') return json({ email, names: env.USER_NAMES ? JSON.parse(env.USER_NAMES) : {}, accessAud: lastAud });
 
   if (res === 'status' && m === 'GET') {
     const [tach, due, squawks, jobs] = await Promise.all([
