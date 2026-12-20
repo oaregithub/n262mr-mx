@@ -247,7 +247,7 @@ async function api(request, env, url, email) {
       const d = await db.prepare('SELECT * FROM docs WHERE id=?').bind(id).first();
       const obj = d && await env.PHOTOS.get(d.r2_key);
       if (!obj) return new Response('not found', { status: 404 });
-      return new Response(obj.body, { headers: { 'content-type': d.content_type || 'application/octet-stream', 'content-disposition': `inline; filename="${(d.filename || 'document').replace(/"/g, '')}"`, 'cache-control': 'private, max-age=86400' } });
+      return new Response(obj.body, { headers: { 'content-type': d.content_type || 'application/octet-stream', 'content-disposition': `inline; filename="${(d.filename || 'document').replace(/"/g, '')}"`, 'cache-control': 'private, no-store' } });
     }
     if (m === 'DELETE' && id) {
       const d = await db.prepare('SELECT * FROM docs WHERE id=?').bind(id).first();
