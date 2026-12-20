@@ -1,0 +1,349 @@
+{
+ "title": "N262MR emergency checklists",
+ "source": "Ed's EmergencyChecklistsMASTER.pptx, as written",
+ "lists": [
+  {
+   "id": "engine-fire-on-ground",
+   "title": "Engine Fire On Ground",
+   "items": [
+    {
+     "note": "Continue cranking 5 s."
+    },
+    {
+     "sub": "If engine starts"
+    },
+    {
+     "item": "Throttle",
+     "action": "1700 3-5s"
+    },
+    {
+     "item": "Fuel Bypass",
+     "action": "BYPASS"
+    },
+    {
+     "item": "Mags",
+     "action": "OFF"
+    },
+    {
+     "item": "Alt",
+     "action": "OFF"
+    },
+    {
+     "item": "Master",
+     "action": "OFF"
+    },
+    {
+     "sub": "If engine does not start"
+    },
+    {
+     "item": "Throttle",
+     "action": "FULL"
+    },
+    {
+     "item": "Mixture",
+     "action": "CUT-OFF"
+    },
+    {
+     "note": "CONTINUE CRANKING 3-5s"
+    },
+    {
+     "sub": "Then"
+    },
+    {
+     "note": "Exit aircraft. Fight fire."
+    }
+   ]
+  },
+  {
+   "id": "engine-fire-in-flight",
+   "title": "Engine Fire In Flight",
+   "items": [
+    {
+     "item": "Mixture",
+     "action": "CUT-OFF"
+    },
+    {
+     "item": "Fuel Selector",
+     "action": "OFF"
+    },
+    {
+     "item": "Master",
+     "action": "OFF"
+    },
+    {
+     "item": "Heat & Vents",
+     "action": "CLOSED"
+    },
+    {
+     "note": "DIVE TO EXTINGUISH FIRE"
+    }
+   ]
+  },
+  {
+   "id": "electrical-fire-in-flight",
+   "title": "Electrical Fire In Flight",
+   "items": [
+    {
+     "item": "ALL SWITCHES",
+     "action": "OFF"
+    },
+    {
+     "item": "Heat & Vents",
+     "action": "CLOSED"
+    },
+    {
+     "item": "Fire Extinguisher",
+     "action": "ACTIVATE"
+    }
+   ]
+  },
+  {
+   "id": "cabin-fire",
+   "title": "Cabin Fire",
+   "items": [
+    {
+     "item": "Master",
+     "action": "OFF"
+    },
+    {
+     "item": "Heat & Vents",
+     "action": "CLOSED"
+    },
+    {
+     "item": "Fire Extinguisher",
+     "action": "ACTIVATE"
+    }
+   ]
+  },
+  {
+   "id": "wing-fire",
+   "title": "Wing Fire",
+   "items": [
+    {
+     "item": "All Lights",
+     "action": "OFF"
+    },
+    {
+     "note": "Maneuver GENTLY to Extinguish"
+    }
+   ]
+  },
+  {
+   "id": "engine-failure-on-runway",
+   "title": "Engine Failure On Runway",
+   "items": [
+    {
+     "item": "Throttle",
+     "action": "IDLE"
+    },
+    {
+     "item": "Brakes",
+     "action": "APPLY"
+    },
+    {
+     "item": "Flaps",
+     "action": "UP"
+    },
+    {
+     "item": "Mixture",
+     "action": "CUT-OFF"
+    },
+    {
+     "item": "Mags",
+     "action": "OFF"
+    },
+    {
+     "item": "Master",
+     "action": "OFF"
+    },
+    {
+     "item": "Fuel Selector",
+     "action": "OFF"
+    }
+   ]
+  },
+  {
+   "id": "engine-failure-on-takeoff",
+   "title": "Engine Failure On Takeoff",
+   "items": [
+    {
+     "item": "Airspeed",
+     "action": "70 KTS (65 Flap)"
+    },
+    {
+     "item": "Mixture",
+     "action": "CUT-OFF"
+    },
+    {
+     "item": "Fuel Selector",
+     "action": "OFF"
+    },
+    {
+     "item": "Mags",
+     "action": "OFF"
+    },
+    {
+     "item": "Flaps",
+     "action": "As Required"
+    },
+    {
+     "item": "Master",
+     "action": "OFF"
+    }
+   ]
+  },
+  {
+   "id": "engine-failure-in-flight",
+   "title": "Engine Failure In Flight",
+   "items": [
+    {
+     "item": "Airspeed",
+     "action": "70 KTS"
+    },
+    {
+     "item": "Fuel Selector",
+     "action": "SWITCH TANKS"
+    },
+    {
+     "item": "Boost Pump",
+     "action": "ON"
+    },
+    {
+     "item": "Mixture",
+     "action": "FULL RICH"
+    },
+    {
+     "item": "Mags",
+     "action": "BOTH/LEFT/RIGHT"
+    },
+    {
+     "item": "Starter",
+     "action": "PUSH (If Prop not Windmilling)"
+    },
+    {
+     "item": "XPDR",
+     "action": "7700 (IF NO RESTART)"
+    }
+   ]
+  },
+  {
+   "id": "engine-failure-catastrophic",
+   "title": "Engine Failure \u2013 Catastrophic",
+   "items": [
+    {
+     "item": "Airspeed",
+     "action": "70 KTS"
+    },
+    {
+     "item": "Mags",
+     "action": "OFF"
+    },
+    {
+     "item": "Mixture",
+     "action": "OFF"
+    },
+    {
+     "item": "Fuel Selector",
+     "action": "OFF"
+    },
+    {
+     "item": "Master",
+     "action": "OFF"
+    },
+    {
+     "note": "LAND ASAP"
+    }
+   ]
+  },
+  {
+   "id": "alternator-failure",
+   "title": "Alternator Failure (volts below battery volts)",
+   "items": [
+    {
+     "item": "Avionics",
+     "action": "OFF"
+    },
+    {
+     "item": "Master",
+     "action": "OFF"
+    },
+    {
+     "item": "ALT",
+     "action": "OFF-ON"
+    },
+    {
+     "item": "Master",
+     "action": "ON"
+    },
+    {
+     "note": "If Alternator Still Failed:"
+    },
+    {
+     "item": "Both ALT",
+     "action": "OFF"
+    },
+    {
+     "item": "Master",
+     "action": "ON"
+    },
+    {
+     "item": "Avionics",
+     "action": "MINIMUM REQUIRED"
+    },
+    {
+     "note": "LAND ASAP"
+    }
+   ]
+  }
+ ],
+ "speeds": [
+  [
+   "VNE",
+   "209"
+  ],
+  [
+   "VNO",
+   "168"
+  ],
+  [
+   "VA",
+   "123"
+  ],
+  [
+   "VFE",
+   "100(20\u00b0)\n96 (full)"
+  ],
+  [
+   "VY",
+   "78"
+  ],
+  [
+   "VX",
+   "70"
+  ],
+  [
+   "VBG",
+   "70?"
+  ],
+  [
+   "VBE",
+   "70?"
+  ],
+  [
+   "VR",
+   "61"
+  ],
+  [
+   "VS",
+   "52(max)\n48(1550)"
+  ],
+  [
+   "VS0",
+   "44"
+  ],
+  [
+   "TO Fail",
+   "70/65"
+  ]
+ ]
+}

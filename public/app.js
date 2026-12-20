@@ -144,7 +144,7 @@ async function viewStatus() {
     <div id="trendline"></div>
     <div class="muted small noprint" id="offline" style="margin:-4px 0 10px">${offlineText()}</div>
     ${s.openJobs.length ? `<h2>Jobs in progress</h2>${s.openJobs.map(j => `<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/job/${j.id}"><b>${esc(j.title)}</b> <span class="muted small">opened ${fmtDate(j.opened_at)} by ${esc(who(j.opened_by))}</span></a>`).join('')}` : ''}
-    <a class="btn emerg noprint" href="${pdfLink(POH.file, 'Emergency procedures (POH Section 3)', 39)}">Emergency checklists</a>
+    <a class="btn emerg noprint" href="#/emergency">Emergency checklists</a>
     <div class="row noprint" style="margin:12px 0"><a class="btn yellow" href="#/squawks/new">New squawk</a><a class="btn sec" href="#/flights-import">Import flight log</a></div>
     <h2>Due items</h2>
     ${due.map(d => `<div class="card"><div class="spread"><div><b>${esc(d.item)}</b><div class="muted small">${esc(d.source || '')}</div></div><span class="chip ${d.c.status}">${d.c.status === 'NONE' ? 'no data' : d.c.status}</span></div>
@@ -598,12 +598,32 @@ function viewPOH() {
 // ---------- flight checklists ----------
 let CHK = null;
 const chkKey = 'n262mr-checklist-state';
+let EMG = null;
+async function viewEmergency(listId) {
+  if (!EMG) EMG = await (await fetch('/emergency.json')).json();
+  const k = 'n262mr-emergency-state', st = JSON.parse(localStorage.getItem(k) || '{}');
+  if (!listId) {
+    app.innerHTML = `<h1 style="color:var(--over)">Emergency checklists</h1><p class="muted small">${esc(EMG.source)}. Full procedures: POH Section 3.</p>
+      <div class="emgrid">${EMG.lists.map(l => `<a class="emcard" href="#/emergency/${l.id}">${esc(l.title)}</a>`).join('')}</div>
+      <div class="card"><b>Speeds (KIAS)</b><div class="caution small">From the checklist file. The POH Rev 2 draft differs: Vne 200, Vfe 87 KIAS.</div><table>${EMG.speeds.map(r => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td></tr>`).join('')}</table></div>
+      <div class="row noprint"><a class="btn sec" href="${pdfLink(POH.file, 'POH Section 3: Emergency procedures', 39)}">POH Section 3</a><button class="sec" id="emReset">Reset all checks</button></div>`;
+    $('#emReset').onclick = () => { localStorage.removeItem(k); route(); };
+    return;
+  }
+  const l = EMG.lists.find(x => x.id === listId); if (!l) { app.innerHTML = '<p>Not found.</p>'; return; }
+  app.innerHTML = `<div class="spread"><h1 style="color:var(--over)">${esc(l.title)}</h1><button class="sec sm" id="reset">Reset</button></div>
+    <div class="card chk emchk">${l.items.map((it, n) => it.sub ? `<div class="chksub">${esc(it.sub)}</div>` : it.note ? `<div class="emnote">${esc(it.note)}</div>`
+      : `<label class="chkrow ${st[l.id + ':' + n] ? 'on' : ''}"><input type="checkbox" data-k="${n}" ${st[l.id + ':' + n] ? 'checked' : ''}><span class="ci">${esc(it.item)}</span><span class="dots"></span><span class="ca">${esc(it.action)}</span></label>`).join('')}</div>
+    <div class="row noprint" style="margin:12px 0"><a class="btn sec" href="#/emergency">All emergency checklists</a></div>`;
+  app.querySelectorAll('[data-k]').forEach(cb => cb.onchange = () => { const s2 = JSON.parse(localStorage.getItem(k) || '{}'), key = l.id + ':' + cb.dataset.k; if (cb.checked) s2[key] = 1; else delete s2[key]; localStorage.setItem(k, JSON.stringify(s2)); cb.closest('label').classList.toggle('on', cb.checked); });
+  $('#reset').onclick = () => { const s2 = JSON.parse(localStorage.getItem(k) || '{}'); Object.keys(s2).filter(x => x.startsWith(l.id + ':')).forEach(x => delete s2[x]); localStorage.setItem(k, JSON.stringify(s2)); route(); };
+}
 async function viewChecklists(listId) {
   if (!CHK) CHK = await (await fetch('/checklists.json')).json();
   const st = JSON.parse(localStorage.getItem(chkKey) || '{}');
   if (!listId) {
     app.innerHTML = `<div class="spread"><h1>Checklists</h1><button class="sec sm" id="resetAll">Reset all</button></div>
-      <p class="muted small">${esc(CHK.source)}. Emergency procedures are in the POH, Section 3.</p>
+      <p class="muted small">${esc(CHK.source)}.</p><a class="btn emerg noprint" href="#/emergency" style="margin-bottom:8px">Emergency checklists</a>
       ${CHK.lists.map(l => { const items = l.items.filter(i => i.item); const n = items.filter((i, k) => st[l.id + ':' + l.items.indexOf(i)]).length;
         return `<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/checklists/${l.id}"><div class="spread"><b>${esc(l.title)}</b><span class="chip ${n === items.length ? 'OK' : n ? 'SOON' : 'NONE'}">${n}/${items.length}</span></div></a>`; }).join('')}
       <div class="row noprint"><a class="btn sec" href="${pdfLink(POH.file, 'POH Section 3: Emergency procedures', 39)}">Emergency procedures (POH §3)</a></div>`;
@@ -952,7 +972,7 @@ async function viewDoc(q) {
 
 // ---------- navigation: Back button in the header ----------
 const TOP = ['', 'squawks', 'guides', 'jobs', 'logbook', 'flights', 'checklists', 'poh', 'llc'];
-const PARENT = { squawk: '#/squawks', due: '#/', guide: '#/guides', job: '#/jobs', close: '#/jobs', report: '#/jobs', compliance: '#/logbook', 'compliance-edit': '#/compliance', 'logbook-new': '#/logbook', 'logbook-edit': '#/logbook', 'llc-add': '#/llc', view: '#/', 'flights-import': '#/flights', flight: '#/flights', flightfiles: '#/flights', trends: '#/flights' };
+const PARENT = { squawk: '#/squawks', due: '#/', guide: '#/guides', job: '#/jobs', close: '#/jobs', report: '#/jobs', compliance: '#/logbook', 'compliance-edit': '#/compliance', 'logbook-new': '#/logbook', 'logbook-edit': '#/logbook', 'llc-add': '#/llc', view: '#/', 'flights-import': '#/flights', flight: '#/flights', flightfiles: '#/flights', trends: '#/flights', emergency: '#/' };
 let NAV_DEPTH = 0;
 function setBack(p, q) {
   const b = $('#back'); if (!b) return;
@@ -962,6 +982,7 @@ function setBack(p, q) {
 function goBack() {
   const p = (location.hash.slice(1).split('?')[0]).split('/').filter(Boolean);
   if (p[0] === 'view' && NAV_DEPTH > 0) { BACKING = true; history.back(); return; }
+  if (p[0] === 'emergency' && p[1]) { location.hash = '#/emergency'; return; }
   location.hash = (p[0] === 'checklists' && p[1]) ? '#/checklists' : (p[0] === 'squawks' ? '#/squawks' : (PARENT[p[0]] || '#/'));
 }
 
@@ -993,6 +1014,7 @@ async function route() {
     else if (p[0] === 'flight') await viewFlight(p[1]);
     else if (p[0] === 'flightfiles') await viewFlightFiles();
     else if (p[0] === 'trends') await viewTrends();
+    else if (p[0] === 'emergency') await viewEmergency(p[1]);
     else if (p[0] === 'checklists') await viewChecklists(p[1]);
     else if (p[0] === 'llc') await viewLLC();
     else if (p[0] === 'llc-add') viewLLCAdd();
