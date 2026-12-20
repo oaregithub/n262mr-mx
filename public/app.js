@@ -460,7 +460,7 @@ async function viewLogbook() {
   <div class="card noprint"><input id="lq" placeholder="Search: oil, ELT, SB-00036, Keck…" value="${esc(q.get('q') || '')}">
     <div class="row" style="margin-top:6px"><div style="flex:1"><label>Book</label>${sel('lb', { airframe: 'Airframe', engine: 'Engine', propeller: 'Propeller' }, book)}</div>
     <div style="flex:1"><label>Type</label>${sel('lk', KINDS, kind)}</div></div>
-    <div class="muted small" style="margin-top:6px">${list.length} of ${all.length} entries · ${all.filter(e => !logImages(e).length).length} without a photo of the original${all.some(e => !logImages(e).length) ? ` (<a href="#/logbook?nophoto=1">show them</a>)` : ''}. Airframe, engine and propeller logs 2006–2024, Joe's 2022–2024 typed entries, plus entries made here.</div></div>
+    <div class="muted small" style="margin-top:6px">${list.length} of ${all.length} entries · ${all.filter(e => !logImages(e).length).length} without a photo of the original${all.some(e => !logImages(e).length) ? ` (<a href="#/logbook?nophoto=1">show them</a>)` : ''}. Airframe, engine and propeller logs 2006–2026 (2024–26 from Ed's hangar photos), Joe's 2022–2024 typed entries, plus entries made here.</div></div>
   ${Object.keys(years).sort().reverse().map(y => `<h2>${esc(y)}</h2>${years[y].map(logCard).join('')}`).join('') || '<p class="muted">No entries match.</p>'}
   <div class="noprint"><button class="sec" onclick="print()">Print this list</button></div>`;
   const go = () => { const p = new URLSearchParams(); if ($('#lq').value) p.set('q', $('#lq').value); if ($('#lb').value) p.set('book', $('#lb').value); if ($('#lk').value) p.set('kind', $('#lk').value); location.hash = '#/logbook' + (p.toString() ? '?' + p : ''); };
@@ -592,6 +592,13 @@ function viewPOH() {
     <p class="muted small">As is: the Rev 2 draft, 102 pages. Sections 6, 8 and 9 are not written yet. Opens in the iPhone/iPad PDF viewer; works offline once opened.</p>
     <div class="row"><a class="btn" href="${pdfLink(POH.file, 'POH Rev 2 (draft)')}">Open the POH</a><a class="btn sec" href="${pdfLink('/poh/N262MR_POH_original_2008.pdf', 'Original POH (Rangan, 2008)')}">Open the original POH</a></div>
     <p class="muted small">Original POH: Rangan's 1 July 2008 handbook, a later scan (23 pages, 2-up, some pages duplicated).</p></div>
+    <h2>Aircraft data</h2><div class="card"><b>Data plate</b>
+    <table class="small"><tr><td>Model</td><td>RANGAN SRIRANGAM RV7A</td></tr><tr><td>Serial no.</td><td>72759</td></tr><tr><td>Builder</td><td>Rangan Srirangam, Boulder City NV</td></tr><tr><td>Date of manufacture</td><td>2/2008</td></tr><tr><td>Engine</td><td>IO360B1EC3, 185 hp</td></tr><tr><td>Empty / gross (plate)</td><td>1109 / 1800 lb</td></tr></table>
+    <p class="muted small">The plate's empty weight is the 2008 figure. The current empty weight (1162 lb, 10/3/2023 weighing) is in the POH. The plate model reads "RV7A"; the registration and POH say RV-7A.</p>
+    <a href="/aircraft/IMG_0738.jpg"><img src="/aircraft/IMG_0738.jpg" alt="Data plate" style="width:100%;border-radius:8px"></a></div>
+    <div class="card"><b>Touch-up paint sample</b>
+    <p class="small">Bottle labelled by hand "Rangan … 50% quick binder". The colour code on the label is hard to read (it may be "3L009" or "SLOO9"). Check the bottle before ordering paint.</p>
+    <a href="/aircraft/IMG_0722.jpg"><img src="/aircraft/IMG_0722.jpg" alt="Paint sample bottle" style="width:60%;border-radius:8px"></a></div>
     <h2>Go to a section</h2>${POH.sections.map(([t, p]) => `<a class="card" style="display:block;color:inherit;text-decoration:none" href="${pdfLink(POH.file, t, p)}"><b>${esc(t)}</b><div class="muted small">PDF page ${p}</div></a>`).join('')}`;
 }
 
