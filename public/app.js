@@ -561,7 +561,8 @@ const POH = { file: '/poh/N262MR_POH_Rev2_DRAFT.pdf', title: "Pilot's Operating 
 function viewPOH() {
   app.innerHTML = `<h1>POH</h1><div class="card"><b>${esc(POH.title)}</b>
     <p class="muted small">As is: the Rev 2 draft, 102 pages. Sections 6, 8 and 9 are not written yet. Opens in the iPhone/iPad PDF viewer; works offline once opened.</p>
-    <a class="btn" href="${POH.file}" target="_blank">Open the POH</a></div>
+    <div class="row"><a class="btn" href="${POH.file}" target="_blank">Open the POH</a><a class="btn sec" href="/poh/N262MR_POH_original_2008.pdf" target="_blank">Open the original POH</a></div>
+    <p class="muted small">Original POH: Rangan's 1 July 2008 handbook, a later scan (23 pages, 2-up, some pages duplicated).</p></div>
     <h2>Go to a section</h2>${POH.sections.map(([t, p]) => `<a class="card" style="display:block;color:inherit;text-decoration:none" href="${POH.file}#page=${p}" target="_blank"><b>${esc(t)}</b><div class="muted small">PDF page ${p}</div></a>`).join('')}`;
 }
 
