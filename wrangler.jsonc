@@ -11,7 +11,7 @@
   "vars": {
     "ALLOWED_EMAILS": "edstratford@gmail.com,joefisa@gmail.com",
     "USER_NAMES": "{\"edstratford@gmail.com\":\"Ed Stratford\",\"joefisa@gmail.com\":\"Joe Dale\"}",
-    "ACCESS_TEAM_DOMAIN": "REPLACE.cloudflareaccess.com",
+    "ACCESS_TEAM_DOMAIN": "edstratford.cloudflareaccess.com",
     "ACCESS_AUD": "REPLACE_WITH_ACCESS_APP_AUD"
   }
 }
