@@ -1,6 +1,6 @@
 // Cache the app shell, guides, figures and manual pages so the hangar works without signal.
-const V = 'n262mr-v2';
-const SHELL = ['/', '/index.html', '/app.js', '/style.css', '/manifest.webmanifest', '/guides/oil-change.json',
+const V = 'n262mr-v3';
+const SHELL = ['/', '/index.html', '/app.js', '/style.css', '/manifest.webmanifest', '/guides/oil-change.json', '/guides/condition-inspection.json',
   '/figures/oil-filter-adapter.png', '/figures/engine-rear-view.png', '/icons/icon-180.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));

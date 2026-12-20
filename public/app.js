@@ -1,7 +1,7 @@
 /* N262MR maintenance app — front end (no build step). */
 'use strict';
 
-const GUIDES = [{ id: 'oil-change', title: 'Oil and filter change' }];
+const GUIDES = [{ id: 'oil-change', title: 'Oil and filter change' }, { id: 'condition-inspection', title: 'Annual condition inspection' }];
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -122,7 +122,7 @@ async function viewStatus() {
       ${s.tach ? `<div class="muted small">Tach set ${fmtDate(s.tach.updated_at)} by ${esc(who(s.tach.updated_by))}</div>` : ''}
     </div>
     ${s.openJobs.length ? `<h2>Jobs in progress</h2>${s.openJobs.map(j => `<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/job/${j.id}"><b>${esc(j.title)}</b> <span class="muted small">opened ${fmtDate(j.opened_at)} by ${esc(who(j.opened_by))}</span></a>`).join('')}` : ''}
-    <div class="row noprint" style="margin:12px 0"><button id="startOil">Start oil change</button><a class="btn sec" href="#/squawks/new">New squawk</a></div>
+    <div class="row noprint" style="margin:12px 0"><button id="startOil">Start oil change</button><button class="sec" id="startCI">Start condition inspection</button><a class="btn sec" href="#/compliance">SB / AD review</a><a class="btn sec" href="#/squawks/new">New squawk</a></div>
     <h2>Due items</h2>
     ${due.map(d => `<div class="card"><div class="spread"><div><b>${esc(d.item)}</b><div class="muted small">${esc(d.source || '')}</div></div><span class="chip ${d.c.status}">${d.c.status === 'NONE' ? 'no data' : d.c.status}</span></div>
       <div class="small" style="margin-top:4px">${d.c.nextDate ? `Due ${fmtDate(d.c.nextDate)} (${d.c.days} days)` : ''}${d.c.nextDate && d.c.nextTach != null ? ' · ' : ''}${d.c.nextTach != null ? `Due at ${d.c.nextTach.toFixed(1)} tach (${d.c.hrs != null ? d.c.hrs.toFixed(1) + ' hr' : '?'})` : ''}</div>
@@ -133,6 +133,7 @@ async function viewStatus() {
     await send('PUT', 'tach', { value: Number(v) }); route();
   };
   $('#startOil').onclick = () => startJob('oil-change', tach);
+  $('#startCI').onclick = () => startJob('condition-inspection', tach);
 }
 
 function squawkCard(q) {
@@ -190,20 +191,22 @@ async function viewDueEdit(id) {
 
 async function viewGuides() {
   app.innerHTML = `<h1>Guides</h1>${GUIDES.map(g => `<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/guide/${g.id}"><b>${esc(g.title)}</b></a>`).join('')}
-  <div class="card muted">Condition inspection guide: coming next.</div>`;
+  <a class="card" style="display:block;color:inherit;text-decoration:none" href="#/compliance"><b>SB / AD review</b><div class="muted small">Recurring items and documents new since the last review</div></a>`;
 }
 function stepHtml(g, s, i, item) {
   return `<h3><span class="num">${i + 1}</span>${esc(s.title)}</h3>
     <p>${esc(s.body)}</p>
     ${s.caution ? `<div class="caution">⚠️ ${esc(s.caution)}</div>` : ''}
     ${s.figure ? `<img class="fig" src="${s.figure}" alt="${esc(s.figureCaption || '')}"><div class="muted small">${esc(s.figureCaption || '')}</div>` : ''}
-    <ul class="refs">${s.refs.map(r => refLink(g, r)).join('')}</ul>`;
+    <ul class="refs">${s.refs.map(r => refLink(g, r)).join('')}</ul>
+    ${s.link ? `<a class="btn sec sm noprint" href="${s.link}">Open ${s.link === '#/compliance' ? 'SB / AD review' : s.link === '#/squawks' ? 'squawks' : 'page'} →</a>` : ''}`;
 }
 async function viewGuide(id) {
   const g = await guide(id);
   app.innerHTML = `<h1>${esc(g.title)}</h1><div class="muted small">${esc(g.engine)}</div>
+    ${g.overview ? `<div class="card"><h3>How it runs</h3><ol>${g.overview.map(p => `<li>${esc(p)}</li>`).join('')}</ol></div>` : ''}
     <div class="card"><h3>Parts and supplies</h3><ul>${g.parts.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>
-    ${g.steps.map((s, i) => `<div class="card step">${stepHtml(g, s, i)}</div>`).join('')}
+    ${groupsOf(g).map(gr => `${gr.name ? `<h2>${esc(gr.name)}</h2>` : ''}${gr.steps.map(([s, i]) => `<div class="card step">${stepHtml(g, s, i)}</div>`).join('')}`).join('')}
     <div class="noprint"><button id="go">Start this job</button></div>`;
   $('#go').onclick = async () => { const s = await get('status').catch(() => null); startJob(id, s && s.tach ? Number(s.tach.value) : null); };
 }
@@ -214,6 +217,9 @@ async function startJob(guideId, tach) {
   const r = await send('POST', 'jobs', { guide: guideId, title: g.title, tach_start: tach }, { queue: false });
   location.hash = '#/job/' + r.id;
 }
+
+const groupId = g => 'g_' + String(g).replace(/[^a-z0-9]+/gi, '-');
+function groupsOf(g) { const out = []; g.steps.forEach((s, i) => { const k = s.group || ''; if (!out.length || out[out.length - 1].name !== k) out.push({ name: k, steps: [] }); out[out.length - 1].steps.push([s, i]); }); return out; }
 
 // Local copy of job items so the checklist works with no signal.
 const jobLocalKey = id => 'n262mr-job:' + id;
@@ -229,9 +235,11 @@ async function viewJob(id) {
   app.innerHTML = `<h1>${esc(data.job.title)}</h1>
     <div class="muted small">Job ${id} · opened ${fmtDate(data.job.opened_at)} by ${esc(who(data.job.opened_by))} · ${doneN}/${g.steps.length} steps</div>
     ${closed ? `<div class="card">Closed ${fmtDate(data.job.closed_at)}. <a href="#/report/${id}">View report</a></div>` : ''}
+    ${groupsOf(g).length > 1 ? `<div class="card noprint jump">${groupsOf(g).map(gr => { const n = gr.steps.filter(([s]) => items[s.id] && items[s.id].result).length; return `<a href="#" data-jump="${groupId(gr.name)}" class="chip ${n === gr.steps.length ? 'OK' : n ? 'SOON' : 'NONE'}">${esc(gr.name)} ${n}/${gr.steps.length}</a>`; }).join(' ')}</div>` : ''}
     ${g.steps.map((s, i) => {
       const it = items[s.id] || { data: {} };
-      return `<div class="card step ${it.result || ''}" id="s_${s.id}">${stepHtml(g, s, i)}
+      const head = s.group && (i === 0 || g.steps[i - 1].group !== s.group) ? `<h2 id="${groupId(s.group)}">${esc(s.group)}</h2>` : '';
+      return `${head}<div class="card step ${it.result || ''}" id="s_${s.id}">${stepHtml(g, s, i)}
       ${(s.record || []).map(f => recordField(f, it.data[f.key], s.id)).join('')}
       <label>Note</label><textarea data-note="${s.id}" placeholder="optional">${esc(it.note || '')}</textarea>
       <div class="thumbs">${data.photos.filter(p => p.step_id === s.id).map(p => `<img src="/api/photos/${p.id}" class="fig" alt="Photo ${fmtDate(p.created_at)} ${esc(who(p.created_by))}">`).join('')}</div>
@@ -247,6 +255,7 @@ async function viewJob(id) {
     ${closed ? '' : `<div class="row noprint" style="margin:14px 0"><a class="btn sec" href="#/squawks/new?job=${id}">Add squawk</a><a class="btn" href="#/close/${id}">Close job…</a></div>`}`;
 
   if (closed) app.querySelectorAll('input,select,textarea').forEach(el => el.disabled = true);
+  app.querySelectorAll('[data-jump]').forEach(a => a.onclick = e => { e.preventDefault(); const t = document.getElementById(a.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth' }); });
   const save = async stepId => {
     const card = $('#s_' + stepId);
     const d = {};
@@ -274,8 +283,9 @@ async function viewJob(id) {
 }
 function recordField(f, v, stepId) {
   const val = v ?? f.default ?? '';
-  if (f.type === 'select') return `<label>${esc(f.label)}</label><select data-field="${f.key}"><option value=""></option>${f.options.map(o => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
-  return `<label>${esc(f.label)}</label><input data-field="${f.key}" type="${f.type === 'number' ? 'number' : 'text'}" inputmode="${f.type === 'number' ? 'decimal' : 'text'}" step="any" value="${esc(val)}">`;
+  const prev = f.prev != null && f.prev !== '' ? ` <span class="muted small">(last time: ${esc(f.prev)})</span>` : '';
+  if (f.type === 'select') return `<label>${esc(f.label)}${prev}</label><select data-field="${f.key}"><option value=""></option>${f.options.map(o => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  return `<label>${esc(f.label)}${prev}</label><input data-field="${f.key}" type="${f.type === 'number' ? 'number' : 'text'}" inputmode="${f.type === 'number' ? 'decimal' : 'text'}" step="any" value="${esc(val)}">`;
 }
 
 async function shrink(file) {
@@ -314,6 +324,23 @@ function oilLogbook(g, items, job, tachEnd, signer) {
   ];
   return lines.join('\n');
 }
+function ciLogbook(g, items, tachEnd, signer, comp) {
+  const v = (sid, k) => ((items[sid] || {}).data || {})[k] || '';
+  const { disc } = collect(g, items);
+  const rec = (comp || []).filter(c => c.recurring).map(c => c.doc_id);
+  const comps = ['c1', 'c2', 'c3', 'c4'].map((k, i) => `#${i + 1} ${v('eng-3', k) || '__'}/80`).join(', ');
+  return [
+    `${fmtDate(today())}  Tach ${tachEnd || v('pre-times', 'tach') || '____'}  Total time ${v('pre-times', 'ttaf') || '____'}`,
+    `Condition inspection completed per the scope and detail of 14 CFR Part 43 Appendix D, using the N262MR RV condition inspection checklist and Superior SVMM01 Rev B.`,
+    `Compression (${(v('eng-3', 'hotcold') || 'cold').toLowerCase()}): ${comps}. Oil and filter changed, filter cut and inspected${v('eng-36', 'qts') ? ', serviced ' + v('eng-36', 'qts') + ' qt ' + (v('eng-36', 'oil') || '') : ''}.`,
+    `Recurring service documents inspected, no defects: ${rec.join(', ') || '____'}. AD review: propeller, appliances and engine; no ADs applicable or due. ELT inspected per 91.207(d).`,
+    disc.length ? `Discrepancies: ${disc.join('; ')}.` : 'No discrepancies found.',
+    ``,
+    `I certify that this aircraft has been inspected on ${fmtDate(today())} in accordance with the scope and detail of 14 CFR Part 43, Appendix D, and was found to be in a condition for safe operation.`,
+    ``,
+    `${signer}, Repairman Light-Sport (14 CFR 65.107), Inspection rating, Cert. # ________`
+  ].join('\n');
+}
 async function viewClose(id) {
   const data = await get('jobs/' + id);
   const g = data.job.guide ? await guide(data.job.guide) : { steps: [] };
@@ -322,9 +349,12 @@ async function viewClose(id) {
   const missing = g.steps.filter(s => !items[s.id] || !items[s.id].result);
   const status = await get('status');
   const { all } = collect(g, items);
-  const tachEnd = all.tachEnd || (status.tach && status.tach.value) || '';
+  const tachEnd = all.tachEnd || (data.job.guide === 'condition-inspection' && items['pre-times'] && items['pre-times'].data.tach) || (status.tach && status.tach.value) || '';
   const signer = who(ME.email);
-  const logtext = data.job.guide === 'oil-change' ? oilLogbook(g, items, data.job, tachEnd, signer) : `${fmtDate(today())}  Tach ${tachEnd}\n${data.job.title}.\n\nSigned: ${signer}`;
+  const comp = data.job.guide === 'condition-inspection' ? (await get('compliance').catch(() => ({ items: [] }))).items : [];
+  const logtext = data.job.guide === 'oil-change' ? oilLogbook(g, items, data.job, tachEnd, signer)
+    : data.job.guide === 'condition-inspection' ? ciLogbook(g, items, tachEnd, data.job.guide && signer === 'Ed Stratford' ? 'Edward P. Stratford' : signer, comp)
+    : `${fmtDate(today())}  Tach ${tachEnd}\n${data.job.title}.\n\nSigned: ${signer}`;
   app.innerHTML = `<h1>Close: ${esc(data.job.title)}</h1>
     ${missing.length ? `<div class="caution">${missing.length} step(s) not marked: ${missing.map(s => esc(s.title)).join(', ')}. You can still close.</div>` : ''}
     ${outbox().length ? `<div class="caution">${outbox().length} change(s) waiting to sync. Get a signal first so the report is complete.</div>` : ''}
@@ -338,7 +368,7 @@ async function viewClose(id) {
     const due_ids = [...app.querySelectorAll('[data-due]:checked')].map(x => Number(x.dataset.due));
     const tach_end = $('#tach').value ? Number($('#tach').value) : null;
     const summary = jobSummary(data.job, g, items, tach_end);
-    await send('POST', `jobs/${id}/close`, { tach_end, due_ids, logbook_text: $('#log').value, summary, date: today(), book: 'engine', signed_by: ME.email }, { queue: false });
+    await send('POST', `jobs/${id}/close`, { tach_end, due_ids, logbook_text: $('#log').value, summary, date: today(), book: g.logbookBook || 'engine', kind: g.logbookKind || null, signed_by: ME.email }, { queue: false });
     localStorage.removeItem(jobLocalKey(id));
     location.hash = '#/report/' + id;
   };
@@ -347,6 +377,7 @@ function jobSummary(job, g, items, tach) {
   const { all: d, disc } = collect(g, items);
   const bits = [`N262MR ${job.title} closed ${fmtDate(today())}${tach ? ' at tach ' + tach : ''} by ${who(ME.email)}.`];
   if (job.guide === 'oil-change') bits.push(`Filter: ${d.filterFindings || 'n/r'}. Screen: ${d.screenFindings || 'n/r'}. Oil: ${d.oilQts || '?'} qt ${d.oilBrand || ''}.`.replace(/ \./, '.'));
+  if (job.guide === 'condition-inspection') { const done = g.steps.filter(s => items[s.id] && items[s.id].result).length; bits.push(`${done} of ${g.steps.length} checklist items marked.`); }
   bits.push(disc.length ? `Discrepancies: ${disc.join('; ')}.` : 'No discrepancies.');
   return bits.join(' ');
 }
@@ -356,6 +387,7 @@ async function viewReport(id) {
   const items = {}; for (const it of data.items) items[it.step_id] = { ...it, data: JSON.parse(it.data || '{}') };
   const refs = new Map(); g.steps.forEach(s => s.refs.forEach(r => { if (r.page) refs.set(r.doc + r.label, `${g.docs[r.doc].title}, ${r.label}`); }));
   const res = { done: '✓ Done', disc: '✗ Discrepancy', na: 'N/A' };
+  const comp = data.job.guide === 'condition-inspection' ? (await get('compliance').catch(() => ({ items: [] }))).items.filter(c => c.applies === 'Yes' || c.recurring) : [];
   app.innerHTML = `<div class="noprint row" style="margin-bottom:10px"><button id="share">Post to Duet</button><button class="sec" onclick="print()">Print / PDF</button><button class="sec" id="copylog">Copy logbook entry</button></div>
   <div class="report">
     <h1>N262MR maintenance report</h1>
@@ -365,10 +397,11 @@ async function viewReport(id) {
     <tr><th>Closed</th><td>${data.job.closed_at ? fmtDate(data.job.closed_at) + ' by ' + esc(who(data.job.closed_by)) : 'open'}${data.job.tach_end ? ', tach ' + data.job.tach_end : ''}</td></tr>
     <tr><th>Summary</th><td>${esc(data.job.summary || '')}</td></tr></table>
     <h2>Steps</h2><table><tr><th>#</th><th>Step</th><th>Result</th><th>Recorded</th><th>By</th></tr>
-    ${g.steps.map((s, i) => { const it = items[s.id] || { data: {} }; const rec = (s.record || []).filter(f => it.data[f.key]).map(f => `${esc(f.label)}: <b>${esc(it.data[f.key])}</b>`).join('<br>');
-      return `<tr><td>${i + 1}</td><td>${esc(s.title)}${it.note ? `<div class="muted small">${esc(it.note)}</div>` : ''}</td><td>${res[it.result] || '—'}</td><td>${rec}</td><td>${it.updated_by ? esc(initials(it.updated_by)) : ''}</td></tr>`; }).join('')}</table>
+    ${g.steps.map((s, i) => { const it = items[s.id] || { data: {} }; const gh = s.group && (i === 0 || g.steps[i - 1].group !== s.group) ? `<tr><th colspan="5" style="background:#eef">${esc(s.group)}</th></tr>` : ''; const rec = (s.record || []).filter(f => it.data[f.key]).map(f => `${esc(f.label)}: <b>${esc(it.data[f.key])}</b>`).join('<br>');
+      return `${gh}<tr><td>${i + 1}</td><td>${esc(s.title)}${it.note ? `<div class="muted small">${esc(it.note)}</div>` : ''}</td><td>${res[it.result] || '—'}</td><td>${rec}</td><td>${it.updated_by ? esc(initials(it.updated_by)) : ''}</td></tr>`; }).join('')}</table>
     ${data.squawks.length ? `<h2>Squawks</h2><table>${data.squawks.map(q => `<tr><td>${esc(q.title)}</td><td>${q.status}</td><td>${esc(q.resolution || '')}</td></tr>`).join('')}</table>` : ''}
     ${data.photos.length ? `<h2>Photos</h2><div class="thumbs">${data.photos.map(p => `<img src="/api/photos/${p.id}" style="width:160px;height:120px">`).join('')}</div>` : ''}
+    ${comp.length ? `<h2>Service documents and ADs that apply</h2><table><tr><th>Document</th><th>Subject</th><th>Status</th><th>Complied</th><th>Method</th></tr>${comp.map(c => `<tr><td>${esc(c.doc_id)}</td><td>${esc(c.subject || '')}</td><td>${esc(c.status || '')}</td><td>${fmtDate(c.date_complied)}</td><td class="small">${esc(c.method || '')}</td></tr>`).join('')}</table><p class="muted small">Full list, including documents found not applicable: SB / AD review screen.</p>` : ''}
     <h2>Logbook entry</h2><pre class="logtext">${esc(data.job.logbook_text || '')}</pre>
     <h2>References used</h2><ul>${[...refs.values()].map(r => `<li class="small">${esc(r)}</li>`).join('')}</ul>
   </div>`;
@@ -435,12 +468,76 @@ async function viewLogEdit(id) {
   };
 }
 
+// ---------- SB / AD review ----------
+const COMP_SOURCES = [
+  ["Van's service information (RV-7, all types)", 'https://www.vansaircraft.com/service-information-and-revisions/?aircraft=rv-7&doctype=all'],
+  ['Superior Air Parts service bulletins', 'https://www.superiorairparts.com/tech-support/service-bulletins/'],
+  ['MT-Propeller service bulletins', 'https://mt-propeller.com/en/entw/service.htm'],
+  ['FAA Dynamic Regulatory System (ADs): search MT-Propeller, Artex ELT 345, Garmin G5 / GNX 375 / GMA 245, SL30, SL40, SureFly, starter, alternator', 'https://drs.faa.gov/browse/AD/doctypeDetails']
+];
+const COMP_STATUS = ['', 'Open', 'Complied', 'Complied - recurring', 'Not applicable', 'Information only', 'Superseded'];
+async function viewCompliance() {
+  const d = await get('compliance');
+  const q = new URLSearchParams(location.hash.split('?')[1] || '');
+  const all = q.get('all') === '1';
+  const last = d.last_review ? d.last_review.value : null;
+  const isNew = c => !c.reviewed_at || c.status === 'Open' || !c.status;
+  const due = c => c.recurring && (!c.date_complied || (Date.parse(today()) - Date.parse(c.date_complied)) / 864e5 > 300); // not done in the last ~10 months
+  const rec = d.items.filter(c => c.recurring), nw = d.items.filter(c => !c.recurring && isNew(c));
+  const row = c => `<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/compliance-edit/${c.id}"><div class="spread"><b>${esc(c.doc_id)}</b><span class="chip ${c.recurring ? (due(c) ? 'SOON' : 'OK') : isNew(c) ? 'OVERDUE' : 'NONE'}">${c.recurring ? (due(c) ? 'Due this inspection' : 'Done this year') : esc(c.status || 'Not reviewed')}</span></div>
+    <div class="small">${esc(c.subject || '')}</div>
+    ${c.what_to_check ? `<div class="muted small">${esc(c.what_to_check)}</div>` : ''}
+    <div class="muted small">${c.date_complied ? 'Last complied ' + fmtDate(c.date_complied) + (c.method ? ': ' + esc(c.method) : '') : ''}</div></a>`;
+  app.innerHTML = `<h1>SB / AD review</h1>
+  <div class="card"><b>Last review: ${last ? fmtDate(last) : 'never'}</b>
+    <p class="small">Only two things are reviewed each inspection: the <b>recurring</b> inspections below, and any document <b>posted since the last review</b>. Everything else was settled before and stays in the record.</p>
+    <ol class="small">${COMP_SOURCES.map(([t, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a> — look for anything dated after ${last ? fmtDate(last) : 'the last review'}</li>`).join('')}</ol>
+    <div class="row noprint"><a class="btn sec" href="#/compliance-edit/new">Add a new document</a><button id="finish">Finish review today</button></div></div>
+  <h2>Recurring each inspection (${rec.length})</h2>${rec.map(row).join('')}
+  <h2>New or not yet reviewed (${nw.length})</h2>${nw.map(row).join('') || '<p class="muted small">None. Add any new document you find at the sources above.</p>'}
+  <div class="noprint" style="margin:12px 0"><a class="btn sec" href="#/compliance${all ? '' : '?all=1'}">${all ? 'Hide' : 'Show'} the full record (${d.items.length})</a></div>
+  ${all ? `<h2>Full record</h2><table class="small"><tr><th>Document</th><th>Posted</th><th>Applies</th><th>Status</th><th>Complied</th></tr>${d.items.map(c => `<tr><td><a href="#/compliance-edit/${c.id}">${esc(c.doc_id)}</a><div class="muted">${esc(c.subject || '')}</div></td><td>${fmtDate(c.date_posted)}</td><td>${esc(c.applies || '')}</td><td>${esc(c.status || '')}</td><td>${fmtDate(c.date_complied)}</td></tr>`).join('')}</table>` : ''}`;
+  $('#finish').onclick = async () => {
+    const left = rec.filter(due).length + nw.length;
+    if (left && !confirm(`${left} item(s) still not complied or reviewed. Finish anyway?`)) return;
+    await send('POST', 'compliance/review', { date: today() }); route();
+  };
+}
+async function viewComplianceEdit(id) {
+  const isNewDoc = id === 'new';
+  const c = isNewDoc ? { type: 'SB', source: "Van's" } : (await get('compliance')).items.find(x => String(x.id) === String(id));
+  if (!c) { app.innerHTML = '<p>Not found.</p>'; return; }
+  const f = (k, l, t = 'text') => `<label>${l}</label><input id="c_${k}" type="${t}" value="${esc(c[k] ?? '')}">`;
+  const sel = (k, l, opts) => `<label>${l}</label><select id="c_${k}">${opts.map(o => `<option ${o === (c[k] || '') ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  app.innerHTML = `<h1>${isNewDoc ? 'New document' : esc(c.doc_id)}</h1>
+  ${!isNewDoc && c.link ? `<p><a href="${esc(c.link)}" target="_blank" rel="noopener">Open the document ↗</a></p>` : ''}
+  ${!isNewDoc && c.summary ? `<div class="card small">${esc(c.summary)}<div class="muted">Applies to: ${esc(c.applies_to || '')}</div></div>` : ''}
+  <div class="card">
+    ${isNewDoc ? `${sel('type', 'Type', ['SB', 'AD', 'Letter', 'Revision'])}${f('doc_id', 'Document ID')}${f('date_posted', 'Date posted', 'date')}${f('subject', 'Subject')}${f('applies_to', 'Applies to (models / S/Ns)')}${f('link', 'Link')}${sel('source', 'Source', ["Van's", 'Superior', 'MT', 'FAA', 'Other'])}` : ''}
+    ${sel('applies', 'Applies to N262MR?', ['', 'Yes', 'No'])}
+    ${sel('status', 'Status', COMP_STATUS)}
+    <label style="color:var(--ink)"><input type="checkbox" id="c_recurring" style="width:auto" ${c.recurring ? 'checked' : ''}> Recurring (check at every inspection)</label>
+    <div class="row"><div style="flex:1">${f('date_complied', 'Date complied', 'date')}</div><div style="flex:1">${f('tach', 'Tach', 'number')}</div></div>
+    ${f('method', 'Method of compliance / finding')}${f('performed_by', 'Performed by (name, cert)')}${f('logbook_ref', 'Logbook reference')}
+    <label>What to check</label><textarea id="c_what_to_check">${esc(c.what_to_check || '')}</textarea>
+    <div class="row" style="margin-top:12px"><button id="save">Save as reviewed</button>${!isNewDoc && c.recurring ? '<button class="sec" id="today">Complied today, no defects</button>' : ''}<a class="btn sec" href="#/compliance">Cancel</a></div>
+    ${c.reviewed_at ? `<p class="muted small">Reviewed ${fmtDate(c.reviewed_at)}${c.reviewed_by && c.reviewed_by !== 'import' ? ' by ' + esc(who(c.reviewed_by)) : ' (imported from the 2026 sheet)'}</p>` : ''}</div>`;
+  const read = () => { const b = {}; app.querySelectorAll('[id^=c_]').forEach(el => { b[el.id.slice(2)] = el.type === 'checkbox' ? (el.checked ? 1 : 0) : el.value; }); b.reviewed = true; return b; };
+  $('#save').onclick = async () => { const b = read(); if (isNewDoc && !b.doc_id) return alert('Enter the document ID.'); await send(isNewDoc ? 'POST' : 'PUT', isNewDoc ? 'compliance' : 'compliance/' + id, b); location.hash = '#/compliance'; };
+  if ($('#today')) $('#today').onclick = async () => {
+    const st = await get('status').catch(() => null);
+    const b = read(); b.date_complied = today(); b.tach = st && st.tach ? Number(st.tach.value) : b.tach; b.status = 'Complied - recurring'; b.performed_by = who(ME.email);
+    if (!b.method) b.method = 'Inspected, no defects';
+    await send('PUT', 'compliance/' + id, b); location.hash = '#/compliance';
+  };
+}
+
 // ---------- router ----------
 async function route() {
   const h = location.hash.slice(1) || '/';
   const [path, qs] = h.split('?'); const q = new URLSearchParams(qs || '');
   const p = path.split('/').filter(Boolean);
-  document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + (p[0] || '') || (p[0] === 'job' && a.getAttribute('href') === '#/jobs') || (p[0] === 'guide' && a.getAttribute('href') === '#/guides') || (p[0] && p[0].startsWith('logbook') && a.getAttribute('href') === '#/logbook')));
+  document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + (p[0] || '') || (p[0] === 'job' && a.getAttribute('href') === '#/jobs') || ((p[0] === 'guide' || (p[0] || '').startsWith('compliance')) && a.getAttribute('href') === '#/guides') || (p[0] && p[0].startsWith('logbook') && a.getAttribute('href') === '#/logbook')));
   try {
     if (!p.length) await viewStatus();
     else if (p[0] === 'squawks' && p[1] === 'new') viewSquawkNew(q.get('job'));
@@ -454,6 +551,8 @@ async function route() {
     else if (p[0] === 'report') await viewReport(p[1]);
     else if (p[0] === 'jobs') await viewJobs();
     else if (p[0] === 'logbook') await viewLogbook();
+    else if (p[0] === 'compliance') await viewCompliance();
+    else if (p[0] === 'compliance-edit') await viewComplianceEdit(p[1]);
     else if (p[0] === 'logbook-new') await viewLogEdit(null);
     else if (p[0] === 'logbook-edit') await viewLogEdit(p[1]);
     else app.innerHTML = '<p>Not found.</p>';

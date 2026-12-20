@@ -175,8 +175,8 @@ async function api(request, env, url, email) {
         db.prepare("UPDATE jobs SET status='closed', closed_at=?, closed_by=?, tach_end=?, summary=?, logbook_text=? WHERE id=?")
           .bind(now(), email, b.tach_end ?? null, b.summary || null, b.logbook_text || null, id)
       ];
-      if (b.logbook_text) stmts.push(db.prepare('INSERT INTO logbook (date,tach,book,text,signed_by,source,job_id,created_at) VALUES (?,?,?,?,?,?,?,?)')
-        .bind(date, b.tach_end ?? null, b.book || 'engine', b.logbook_text, b.signed_by || email, 'app', id, now()));
+      if (b.logbook_text) stmts.push(db.prepare('INSERT INTO logbook (date,tach,book,kind,text,signed_by,source,job_id,created_at) VALUES (?,?,?,?,?,?,?,?,?)')
+        .bind(date, b.tach_end ?? null, b.book || 'engine', b.kind || null, b.logbook_text, b.signed_by || email, 'app', id, now()));
       for (const dueId of (b.due_ids || [])) stmts.push(db.prepare('UPDATE due_items SET last_date=?, last_tach=?, updated_at=?, updated_by=? WHERE id=?')
         .bind(date, b.tach_end ?? null, now(), email, dueId));
       if (b.tach_end) stmts.push(db.prepare("INSERT OR REPLACE INTO settings (key,value,updated_at,updated_by) VALUES ('tach',?,?,?)").bind(String(b.tach_end), now(), email));
@@ -224,6 +224,39 @@ async function api(request, env, url, email) {
       const set = cols.filter(c => c in b);
       await db.prepare(`UPDATE logbook SET ${set.map(c => c + '=?').join(',')}, uncertain=COALESCE(?,uncertain), updated_at=?, updated_by=? WHERE id=?`)
         .bind(...set.map(c => b[c] === '' ? null : b[c]), b.uncertain == null ? null : (b.uncertain ? 1 : 0), now(), email, id).run();
+      return json({ ok: true });
+    }
+  }
+
+  if (res === 'compliance') {
+    const cols = ['type', 'doc_id', 'date_posted', 'applies_to', 'subject', 'summary', 'link', 'applies', 'status', 'recurring',
+      'date_complied', 'tach', 'method', 'logbook_ref', 'performed_by', 'what_to_check', 'source'];
+    if (m === 'GET' && !id) {
+      const r = await db.prepare('SELECT * FROM compliance ORDER BY recurring DESC, date_posted DESC, id').all();
+      const last = await db.prepare("SELECT * FROM settings WHERE key='compliance_last_review'").first();
+      return json({ items: r.results, last_review: last });
+    }
+    if (m === 'POST' && id === 'review') {
+      const b = await body(request);
+      await db.prepare("INSERT OR REPLACE INTO settings (key,value,updated_at,updated_by) VALUES ('compliance_last_review',?,?,?)")
+        .bind(b.date || now().slice(0, 10), now(), email).run();
+      return json({ ok: true });
+    }
+    if (m === 'POST' && !id) {
+      const b = await body(request);
+      if (!b.doc_id) return json({ error: 'doc_id required' }, 400);
+      const r = await db.prepare(`INSERT INTO compliance (${cols.join(',')},updated_at,updated_by) VALUES (${cols.map(() => '?').join(',')},?,?)`)
+        .bind(...cols.map(c => b[c] === '' || b[c] == null ? null : b[c]), now(), email).run();
+      return json({ id: r.meta.last_row_id });
+    }
+    if (m === 'PUT' && id) {
+      const b = await body(request);
+      const set = cols.filter(c => c in b);
+      const parts = set.map(c => c + '=?'), binds = set.map(c => b[c] === '' ? null : b[c]);
+      if (b.reviewed) { parts.push('reviewed_at=?', 'reviewed_by=?'); binds.push(now().slice(0, 10), email); }
+      parts.push('updated_at=?', 'updated_by=?'); binds.push(now(), email, id);
+      await db.prepare(`UPDATE compliance SET ${parts.join(', ')} WHERE id=?`)
+        .bind(...binds).run();
       return json({ ok: true });
     }
   }

@@ -1,0 +1,3436 @@
+{
+ "id": "condition-inspection",
+ "title": "Annual condition inspection",
+ "engine": "N262MR RV-7A, Superior XP-IO-360, MT MTV-12-B. Built from the Nov 2026 inspection sheet.",
+ "updatesDueItems": [
+  "Condition inspection",
+  "Van's service bulletin review",
+  "ELT inspection"
+ ],
+ "logbookTemplate": "condition-inspection",
+ "logbookBook": "airframe",
+ "logbookKind": "inspection",
+ "overview": [
+  "Pre-inspection: limitations in hand, records and carry-over items, SB/AD review (recurring and new only), parts, times.",
+  "Inspect by group: prop, engine, cabin, fuselage and empennage, wings, landing gear. Each item has a reading box and last year's value where there was one.",
+  "Operation check and run-up after reassembly.",
+  "Paperwork and sign-off: ELT 91.207(d), papers, close the job for the logbook entry and report."
+ ],
+ "docs": {
+  "SHEET": {
+   "title": "RV Condition Inspection sheet (2026), EXP Aircraft Services checklist"
+  },
+  "APPD": {
+   "title": "14 CFR Part 43 Appendix D"
+  },
+  "OPLIM": {
+   "title": "N262MR operating limitations (amended 1 Dec 2026)"
+  },
+  "APP": {
+   "title": "This app"
+  },
+  "CFR": {
+   "title": "14 CFR"
+  },
+  "SB": {
+   "title": "Van's service information"
+  },
+  "MT": {
+   "title": "MT-Propeller manual E-124"
+  },
+  "SUREFLY": {
+   "title": "SureFly SIM manual"
+  },
+  "AFP": {
+   "title": "Airflow Performance fuel injection manual"
+  },
+  "ELT": {
+   "title": "Artex ELT 345 manual"
+  },
+  "MC4": {
+   "title": "MC-4 master cylinder technical manual"
+  },
+  "SVMM01": {
+   "title": "Superior O-360 & IO-360 Maintenance Manual SVMM01 Rev B (Feb 2007)",
+   "file": "/manuals/SVMM01.pdf"
+  },
+  "SVIOM01": {
+   "title": "Superior O-360 & IO-360 Installation & Operation Manual SVIOM01",
+   "file": "/manuals/SVIOM01.pdf"
+  }
+ },
+ "parts": [
+  "Oil filter CH48108-1; 8 qt Phillips XC 20W50",
+  "Suction screen crush gasket; 8 spark plug copper gaskets",
+  "Safety wire .032/.041, cotter pins, brake linings if due",
+  "Anything from carry-over squawks"
+ ],
+ "steps": [
+  {
+   "id": "pre-oplimits",
+   "group": "Pre-inspection",
+   "title": "Signed operating limitations in the aircraft",
+   "body": "Confirm the signed amended operating limitations (1 Dec 2026, item 9: 8130.2M \u00b623) are in the aircraft. They allow a 65.107 LSR-I to perform the condition inspection. Without them, only the builder-repairman or an A&P may sign.",
+   "refs": [
+    {
+     "doc": "OPLIM",
+     "label": "Amended operating limitations, item 9"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Limitations dated",
+     "type": "text"
+    }
+   ],
+   "caution": "Do not sign off unless the amended limitations are in the aircraft."
+  },
+  {
+   "id": "pre-records",
+   "group": "Pre-inspection",
+   "title": "Review records since the last inspection",
+   "body": "Open this app's Logbook and last year's inspection report. List deferred items, open squawks and notes for this year (2026 notes: left taxi light dim, dipstick tube seal, FLYLED warranty, tail harness loose from silicone, front main seal residue to track).",
+   "refs": [
+    {
+     "doc": "APP",
+     "label": "App: Logbook, Squawks, last inspection report"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Carry-over items",
+     "type": "text"
+    }
+   ],
+   "link": "#/squawks"
+  },
+  {
+   "id": "pre-sbad",
+   "group": "Pre-inspection",
+   "title": "SB / AD review: recurring and new only",
+   "body": "Open the Compliance screen. Check the sources for documents posted since the last review, add any new ones, decide applicability, and list the recurring inspections to do this time. Everything else was settled at earlier reviews and is not re-reviewed.",
+   "refs": [
+    {
+     "doc": "APP",
+     "label": "App: Compliance (Van's, Superior, MT, FAA ADs)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "New documents found / recurring list",
+     "type": "text"
+    }
+   ],
+   "link": "#/compliance"
+  },
+  {
+   "id": "pre-parts",
+   "group": "Pre-inspection",
+   "title": "Order parts and consumables",
+   "body": "Oil filter CH48108-1, 8 qt Phillips XC 20W50, suction screen crush gasket (MS35769-21 / AN900-16 equivalent), spark plug copper gaskets (8), safety wire .032 and .041, cotter pins, brake linings if due, plus anything from carry-over items.",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "72-00-15 p.2, Table 72-00-15.4 consumables",
+     "page": 72
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Ordered / on hand",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "pre-times",
+   "group": "Pre-inspection",
+   "title": "Record tach, Hobbs and total time",
+   "body": "Note tach, Hobbs and aircraft total time for the header and the sign-off entry.",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    }
+   ],
+   "record": [
+    {
+     "key": "tach",
+     "label": "Tach",
+     "type": "number",
+     "prev": 1504.6
+    },
+    {
+     "key": "hobbs",
+     "label": "Hobbs",
+     "type": "number"
+    },
+    {
+     "key": "ttaf",
+     "label": "Total time in service",
+     "type": "number",
+     "prev": 1683.8
+    }
+   ]
+  },
+  {
+   "id": "prop-1",
+   "group": "Prop",
+   "title": "Remove spinner, inspect bulkheads for defects, cracks, loose / smoking rivets",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "MT",
+     "label": "MT-Propeller operation & installation manual E-124 (Ed's Mac, N262MR_LLC/User Manuals)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "prop-2",
+   "group": "Prop",
+   "title": "Inspect blades for security, nicks, cracks or other damage",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "MT",
+     "label": "MT-Propeller operation & installation manual E-124 (Ed's Mac, N262MR_LLC/User Manuals)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "prop-3",
+   "group": "Prop",
+   "title": "Inspect prop hub for evidence of damage, cracks or corrosion",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "MT",
+     "label": "MT-Propeller operation & installation manual E-124 (Ed's Mac, N262MR_LLC/User Manuals)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "prop-4",
+   "group": "Prop",
+   "title": "Check all mount hardware for defects and security",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "MT",
+     "label": "MT-Propeller operation & installation manual E-124 (Ed's Mac, N262MR_LLC/User Manuals)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "prop-5",
+   "group": "Prop",
+   "title": "Check attach bolts for torque / safety wire",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "MT",
+     "label": "MT-Propeller operation & installation manual E-124 (Ed's Mac, N262MR_LLC/User Manuals)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "prop-6a",
+   "group": "Prop",
+   "title": "Constant speed: check blades for tightness in hub",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "MT",
+     "label": "MT-Propeller operation & installation manual E-124 (Ed's Mac, N262MR_LLC/User Manuals)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "prop-6b",
+   "group": "Prop",
+   "title": "Remove prop, remove sludge (if required)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "MT",
+     "label": "MT-Propeller operation & installation manual E-124 (Ed's Mac, N262MR_LLC/User Manuals)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "prop-6c",
+   "group": "Prop",
+   "title": "Lubricate as per manual",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "MT",
+     "label": "MT-Propeller operation & installation manual E-124 (Ed's Mac, N262MR_LLC/User Manuals)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "prop-6d",
+   "group": "Prop",
+   "title": "Inspect complete assembly",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "MT",
+     "label": "MT-Propeller operation & installation manual E-124 (Ed's Mac, N262MR_LLC/User Manuals)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "prop-7",
+   "group": "Prop",
+   "title": "Re-install spinner",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "MT",
+     "label": "MT-Propeller operation & installation manual E-124 (Ed's Mac, N262MR_LLC/User Manuals)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-3",
+   "group": "Engine",
+   "title": "Compression test (differential, /80 psi)",
+   "body": "Test as soon as possible after shutdown (warm), or note cold. Record each cylinder.",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.4, differential compression check",
+     "page": 38
+    }
+   ],
+   "record": [
+    {
+     "key": "hotcold",
+     "label": "Hot or cold",
+     "type": "text",
+     "prev": "Cold"
+    },
+    {
+     "key": "c1",
+     "label": "Cyl 1 (/80)",
+     "type": "number",
+     "prev": 73
+    },
+    {
+     "key": "c2",
+     "label": "Cyl 2 (/80)",
+     "type": "number",
+     "prev": 78
+    },
+    {
+     "key": "c3",
+     "label": "Cyl 3 (/80)",
+     "type": "number",
+     "prev": 77
+    },
+    {
+     "key": "c4",
+     "label": "Cyl 4 (/80)",
+     "type": "number",
+     "prev": 78
+    }
+   ]
+  },
+  {
+   "id": "eng-1",
+   "group": "Engine",
+   "title": "Remove engine cowls",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.1-2, 50 hour inspection",
+     "page": 35
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-2",
+   "group": "Engine",
+   "title": "Clean engine and cowls",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.1-2, 50 hour inspection",
+     "page": 35
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-4",
+   "group": "Engine",
+   "title": "Drain engine oil (warm)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "72-00-12 p.2, drain plug torque and safety",
+     "page": 66
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-5",
+   "group": "Engine",
+   "title": "Remove and inspect oil sump screen for debris (new crush gasket, +135\u00b0, safety)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "72-50-00 p.2, oil sump suction screen",
+     "page": 94
+    },
+    {
+     "doc": "SVMM01",
+     "label": "72-00-11 p.4, crush gasket angles",
+     "page": 64
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-6",
+   "group": "Engine",
+   "title": "Replace oil filter, cut open and inspect filter for debris (192-216 in-lb, safety)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.2, oil filter",
+     "page": 36
+    },
+    {
+     "doc": "SVMM01",
+     "label": "72-00-11 p.3, torque table",
+     "page": 63
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-7",
+   "group": "Engine",
+   "title": "Check oil sender unit for leaks and security",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.1-2, 50 hour inspection",
+     "page": 35
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-8",
+   "group": "Engine",
+   "title": "Clean and check oil cooler for cracks and security",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.1-2, 50 hour inspection",
+     "page": 35
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-9",
+   "group": "Engine",
+   "title": "Check oil cooler mountings & baffles for cracks and security",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.1-2, 50 hour inspection",
+     "page": 35
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-10",
+   "group": "Engine",
+   "title": "Check dipstick tube seal",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-11",
+   "group": "Engine",
+   "title": "Inspect fuel injector lines / nozzles for defects and security",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.1-2, 50 hour inspection",
+     "page": 35
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-12",
+   "group": "Engine",
+   "title": "Check fuel system for evidence of leakage, deterioration, security",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.1-2, 50 hour inspection",
+     "page": 35
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-13",
+   "group": "Engine",
+   "title": "Check fuel pump inlet/outlet fittings are tight and secure",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.1-2, 50 hour inspection",
+     "page": 35
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-14",
+   "group": "Engine",
+   "title": "Check fuel lines for age, deterioration, leaks and security",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.1-2, 50 hour inspection",
+     "page": 35
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-15",
+   "group": "Engine",
+   "title": "Check all oil lines for age, deterioration, leaks and security",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.2, check oil lines",
+     "page": 36
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-16",
+   "group": "Engine",
+   "title": "Service / replace air filter, inspect airbox for cracks, security",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.1-2, 50 hour inspection",
+     "page": 35
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-17",
+   "group": "Engine",
+   "title": "Check alternate air door and control for operation and security",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.1-2, 50 hour inspection",
+     "page": 35
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-18",
+   "group": "Engine",
+   "title": "Check mags (SureFly SIM, both sides) for installation, security and oil leakage",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.3-4, 100 hour / annual inspection",
+     "page": 37
+    },
+    {
+     "doc": "SUREFLY",
+     "label": "SureFly SIM manual (Ed's Mac, Install Manuals and Certs)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-19",
+   "group": "Engine",
+   "title": "SureFly SIM: scheduled check / replacement if due",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SUREFLY",
+     "label": "SureFly SIM manual: inspection schedule"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-20",
+   "group": "Engine",
+   "title": "Check fuel injection inlet screens",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.1-2, 50 hour inspection",
+     "page": 35
+    },
+    {
+     "doc": "AFP",
+     "label": "Airflow Performance fuel injection manual (Ed's Mac)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-21L",
+   "group": "Engine",
+   "title": "Check / adjust ignition timing: LEFT",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.3-4, 100 hour / annual inspection",
+     "page": 37
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-21R",
+   "group": "Engine",
+   "title": "Check / adjust ignition timing: RIGHT",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.3-4, 100 hour / annual inspection",
+     "page": 37
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-22",
+   "group": "Engine",
+   "title": "Check ignition harness and insulators, P-leads for security",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.3-4, 100 hour / annual inspection",
+     "page": 37
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-23",
+   "group": "Engine",
+   "title": "Service or replace spark plugs: gap .016-.021 in, rotate top/bottom, new gaskets, 30-35 ft-lb; leads 80-90 in-lb",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.3-4, spark plugs",
+     "page": 38
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-24",
+   "group": "Engine",
+   "title": "Check condition of alternator, belt and wiring, check belt tension",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.1-2, 50 hour inspection",
+     "page": 35
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-25",
+   "group": "Engine",
+   "title": "Check condition of starter and connections",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.3-4, 100 hour / annual inspection",
+     "page": 37
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-26",
+   "group": "Engine",
+   "title": "Inspect exhaust system for leaks, mounts for security, cracks, torque",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.2, exhaust system",
+     "page": 36
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-27",
+   "group": "Engine",
+   "title": "Inspect heat resistant materials (fire sleeve, heat shields)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-28",
+   "group": "Engine",
+   "title": "Check engine baffles and baffle attachments",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.2, cooling system",
+     "page": 36
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-29",
+   "group": "Engine",
+   "title": "Check breather tube for obstructions, security",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.1-2, 50 hour inspection",
+     "page": 35
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-30",
+   "group": "Engine",
+   "title": "Check crankcase for leaks, cracks, loose fasteners (2026: track front main seal residue)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.3-4, 100 hour / annual inspection",
+     "page": 37
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-31",
+   "group": "Engine",
+   "title": "Check engine mounts for security, check firewall attachment nuts/bolts",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.3-4, 100 hour / annual inspection",
+     "page": 37
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-32",
+   "group": "Engine",
+   "title": "Check engine mount bushings for deterioration",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.3-4, 100 hour / annual inspection",
+     "page": 37
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-33",
+   "group": "Engine",
+   "title": "Check firewall seals",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-34",
+   "group": "Engine",
+   "title": "Check throttle, mixture, prop controls for security and proper operation; attach hardware",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "05-20-00 p.1-2, 50 hour inspection",
+     "page": 35
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-35",
+   "group": "Engine",
+   "title": "Check all oil inlet clamps, gaskets and inlet tube bolt torque",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-37",
+   "group": "Engine",
+   "title": "Check battery terminals tight and clean; cables for damage, security",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-38",
+   "group": "Engine",
+   "title": "Check pushrod shrouds (retainer clips when valve covers are off)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-39",
+   "group": "Engine",
+   "title": "Check engine ground cables for attachment and security",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "eng-36",
+   "group": "Engine",
+   "title": "Fill engine oil: type and quarts",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SVMM01",
+     "label": "72-00-15 p.1, oil grades and capacity",
+     "page": 71
+    }
+   ],
+   "record": [
+    {
+     "key": "oil",
+     "label": "Oil type",
+     "type": "text",
+     "prev": "Phillips XC 20W50"
+    },
+    {
+     "key": "qts",
+     "label": "Quarts",
+     "type": "number",
+     "prev": 6
+    }
+   ]
+  },
+  {
+   "id": "cab-1",
+   "group": "Cabin",
+   "title": "Inspect canopy track, rollers, latches, locking mechanism, operation",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "cab-2",
+   "group": "Cabin",
+   "title": "Inspect canopy frame and glass for general condition",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "cab-3",
+   "group": "Cabin",
+   "title": "Check seat, seat belts, attachments and bolts",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "cab-4",
+   "group": "Cabin",
+   "title": "Check elevator and aileron trim operation",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "cab-5",
+   "group": "Cabin",
+   "title": "Check fuel on-off valve for proper operation and marking",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "cab-6",
+   "group": "Cabin",
+   "title": "Check fuel lines, pump, B-nuts for security, chafing, leaks. Remove fuel filter and clean. Check for leaks (pump on)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "cab-7",
+   "group": "Cabin",
+   "title": "Check operation of interior lighting",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "cab-8",
+   "group": "Cabin",
+   "title": "Check rudder pedals, cables, tubes and pedals for cracks, security",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "cab-9",
+   "group": "Cabin",
+   "title": "Check control stick, bearings, pushrods for operation and security",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "cab-10",
+   "group": "Cabin",
+   "title": "Check instruments, lines, wires for proper installation and security",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "cab-11",
+   "group": "Cabin",
+   "title": "Check altimeter / transponder certification date (91.411 / 91.413, 24 months)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "cab-12",
+   "group": "Cabin",
+   "title": "Check master cylinders for proper installation, leaks, security",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    },
+    {
+     "doc": "MC4",
+     "label": "MC-4 master cylinder technical manual (project files)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "cab-13",
+   "group": "Cabin",
+   "title": "Check control sticks, bolts, jam nuts, torque tubes; lubricate all bearings and bushings",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "cab-14",
+   "group": "Cabin",
+   "title": "Check wing spar attach bolts (main and aft spar) for proper torque",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "cab-15",
+   "group": "Cabin",
+   "title": "Check flap operation, inspect flap actuator and safety",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "fus-1",
+   "group": "Fuselage & empennage",
+   "title": "Remove all inspection panels including tail fairings",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "fus-2",
+   "group": "Fuselage & empennage",
+   "title": "Check general condition of skin",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "fus-3",
+   "group": "Fuselage & empennage",
+   "title": "Remove baggage compartment covers and bulkheads",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "fus-4",
+   "group": "Fuselage & empennage",
+   "title": "Check wiring, hoses, etc. for damage and security",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "fus-5",
+   "group": "Fuselage & empennage",
+   "title": "Check antenna wires and connections",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "fus-6",
+   "group": "Fuselage & empennage",
+   "title": "Check and service ELT; note battery expiry (4/2031)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    },
+    {
+     "doc": "ELT",
+     "label": "Artex ELT 345 manual (Ed's Mac)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "fus-7",
+   "group": "Fuselage & empennage",
+   "title": "Check bulkheads and stringers for damage (2026: tail harness loose from silicone)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "fus-8",
+   "group": "Fuselage & empennage",
+   "title": "Check wing spar attach bolts (main and aft spar) for proper torque",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "fus-9",
+   "group": "Fuselage & empennage",
+   "title": "Check empennage surfaces for damage",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "fus-10",
+   "group": "Fuselage & empennage",
+   "title": "Check rudder hinges, horn, and attachments",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "fus-11",
+   "group": "Fuselage & empennage",
+   "title": "Check vertical fin attachments",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "fus-12",
+   "group": "Fuselage & empennage",
+   "title": "Check elevator hinges, horn and attachments (SB-00036 recurring, SB 14-02-05 recurring)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    },
+    {
+     "doc": "SB",
+     "label": "Van's SB-00036, SB 14-02-05 (Compliance screen)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "fus-13U",
+   "group": "Fuselage & empennage",
+   "title": "Check that elevator travel is within limits: UP",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "fus-13D",
+   "group": "Fuselage & empennage",
+   "title": "Check that elevator travel is within limits: DOWN",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "fus-14",
+   "group": "Fuselage & empennage",
+   "title": "Check horizontal stabilizer attachments (SB 14-01-31 recurring, SB-00134)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    },
+    {
+     "doc": "SB",
+     "label": "Van's SB 14-01-31, SB-00134 (Compliance screen)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "fus-15",
+   "group": "Fuselage & empennage",
+   "title": "Check horizontal trim for installation, security and operation",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "fus-16",
+   "group": "Fuselage & empennage",
+   "title": "Check elevator autopilot servo installation bolt (GRT)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "fus-17",
+   "group": "Fuselage & empennage",
+   "title": "Re-install panels and tail fairing",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "fus-18",
+   "group": "Fuselage & empennage",
+   "title": "Check cracking on weld attach to step per N 18-03-21",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    },
+    {
+     "doc": "SB",
+     "label": "Van's N 18-03-21"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "fus-19",
+   "group": "Fuselage & empennage",
+   "title": "Verify service bulletin compliance (Compliance screen recurring list done)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    },
+    {
+     "doc": "APP",
+     "label": "App: Compliance"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ],
+   "link": "#/compliance"
+  },
+  {
+   "id": "wing-1",
+   "group": "Wings",
+   "title": "Remove inspection plates and fairings",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "wing-2",
+   "group": "Wings",
+   "title": "Check wing skins for damage, distortion, smoking or loose rivets",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "wing-3",
+   "group": "Wings",
+   "title": "Check aileron hinges, pushrods for operation",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "wing-4",
+   "group": "Wings",
+   "title": "Check autopilot installation for security & proper installation",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "wing-5",
+   "group": "Wings",
+   "title": "Check flap condition and security, lubricate hinges and bearings",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "wing-6",
+   "group": "Wings",
+   "title": "Check wing aft spar web at the inboard aileron hinge bracket rivets (SB 16-03-28, recurring)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    },
+    {
+     "doc": "SB",
+     "label": "Van's SB 16-03-28"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "wing-7",
+   "group": "Wings",
+   "title": "Check for leaks at fuel tank access plates, fuel level sensors",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "wing-8",
+   "group": "Wings",
+   "title": "Check security of actuator rod and bearing at flap attach point",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "wing-9",
+   "group": "Wings",
+   "title": "Check pitot tube and lines for damage and security",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "wing-10",
+   "group": "Wings",
+   "title": "Check wingtips for damage and security",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "wing-11",
+   "group": "Wings",
+   "title": "Check operation of landing and taxi lights (2026: left taxi dimmer)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "wing-12",
+   "group": "Wings",
+   "title": "Check operation of strobe lights",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "wing-13",
+   "group": "Wings",
+   "title": "Check operation of position lights",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "wing-14",
+   "group": "Wings",
+   "title": "Re-install inspection panels and fairings",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "wing-15",
+   "group": "Wings",
+   "title": "Inspect fuel tank internally for peeling sealant (slosh) (SB 11-9-13, recurring)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    },
+    {
+     "doc": "SB",
+     "label": "Van's SB 11-9-13"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "wing-16",
+   "group": "Wings",
+   "title": "Check condition of fuel caps, O-rings, and sump drains",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "lg-1",
+   "group": "Landing gear",
+   "title": "Place aircraft on jacks",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "lg-2",
+   "group": "Landing gear",
+   "title": "Remove wheel pants and gear fairings",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "lg-3",
+   "group": "Landing gear",
+   "title": "Check tires for wear and damage",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "lg-4",
+   "group": "Landing gear",
+   "title": "Remove wheels, inspect for cracks, corrosion, general condition",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "lg-5",
+   "group": "Landing gear",
+   "title": "Check tire pressures",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "L",
+     "label": "Left (psi)",
+     "type": "number",
+     "prev": 42
+    },
+    {
+     "key": "N",
+     "label": "Nose (psi)",
+     "type": "number",
+     "prev": 48
+    },
+    {
+     "key": "R",
+     "label": "Right (psi)",
+     "type": "number",
+     "prev": 42
+    }
+   ]
+  },
+  {
+   "id": "lg-6",
+   "group": "Landing gear",
+   "title": "Check brake linings and discs for wear",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "lg-7",
+   "group": "Landing gear",
+   "title": "Check brake lines, calipers for leaks, security and condition (SL-00047 O-rings)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "lg-8",
+   "group": "Landing gear",
+   "title": "Check wheel fairings and mounting plates for cracks; all bolts for security/torque",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "lg-9",
+   "group": "Landing gear",
+   "title": "Clean and lubricate main / NLG wheel bearings and bushings",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "lg-10",
+   "group": "Landing gear",
+   "title": "Re-install wheels, brakes",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "lg-11",
+   "group": "Landing gear",
+   "title": "Check nose wheel bolts, brackets, breakout force, stop orientation (SB 14-12-22), torque per Van's",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "lg-12",
+   "group": "Landing gear",
+   "title": "Check NLG upper retaining bolts for proper torque (mains safety wired)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "lg-13",
+   "group": "Landing gear",
+   "title": "Check brake fluid level and type",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Fluid type / level",
+     "type": "text",
+     "prev": "MIL-H-5606, bled 2026"
+    }
+   ]
+  },
+  {
+   "id": "lg-14",
+   "group": "Landing gear",
+   "title": "Install wheel pants and gear fairings",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "lg-15",
+   "group": "Landing gear",
+   "title": "Remove aircraft from jacks",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "ops-1",
+   "group": "Operation check",
+   "title": "Check boost pump pressure",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "v",
+     "label": "Fuel pressure (psi)",
+     "type": "number"
+    }
+   ]
+  },
+  {
+   "id": "ops-2",
+   "group": "Operation check",
+   "title": "Check alternator output",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "v",
+     "label": "Volts (V)",
+     "type": "number"
+    }
+   ]
+  },
+  {
+   "id": "ops-3",
+   "group": "Operation check",
+   "title": "Check avionic equipment operation",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "ops-4",
+   "group": "Operation check",
+   "title": "Check oil pressure (55-95 psi normal, 20 idle)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    },
+    {
+     "doc": "SVIOM01",
+     "label": "Appendix B p.17, Table 5 oil pressure limits",
+     "page": 116
+    }
+   ],
+   "record": [
+    {
+     "key": "v",
+     "label": "Oil pressure (psi)",
+     "type": "number"
+    }
+   ]
+  },
+  {
+   "id": "ops-5",
+   "group": "Operation check",
+   "title": "Check manifold pressure",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "v",
+     "label": "MP (inHg)",
+     "type": "number"
+    }
+   ]
+  },
+  {
+   "id": "ops-6",
+   "group": "Operation check",
+   "title": "Check propeller operation and smoothness",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "ops-7",
+   "group": "Operation check",
+   "title": "Check mag drop at 1800 RPM",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "L",
+     "label": "Left drop (RPM)",
+     "type": "number",
+     "prev": 50
+    },
+    {
+     "key": "R",
+     "label": "Right drop (RPM)",
+     "type": "number",
+     "prev": 60
+    }
+   ]
+  },
+  {
+   "id": "ops-8",
+   "group": "Operation check",
+   "title": "Check static RPM",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "v",
+     "label": "Static RPM (RPM)",
+     "type": "number"
+    }
+   ]
+  },
+  {
+   "id": "ops-9",
+   "group": "Operation check",
+   "title": "Check idle RPM",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "v",
+     "label": "Idle RPM (RPM)",
+     "type": "number",
+     "prev": 850
+    }
+   ]
+  },
+  {
+   "id": "ops-10",
+   "group": "Operation check",
+   "title": "Check mag switch wires for grounding (P-lead check)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "ops-11",
+   "group": "Operation check",
+   "title": "Check throttle and mixture control operation",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "ops-12",
+   "group": "Operation check",
+   "title": "Check idle mixture (rise at cut-off)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "ops-13",
+   "group": "Operation check",
+   "title": "Leak check engine",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "ops-14",
+   "group": "Operation check",
+   "title": "Re-install engine cowls",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "ops-15",
+   "group": "Operation check",
+   "title": "Check flight control operation (aileron, elevator, rudder, trim)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "misc-r1",
+   "group": "Radio & miscellaneous",
+   "title": "Radio and electronic equipment for improper installation and insecure mounting",
+   "body": "",
+   "refs": [
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    },
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "misc-r2",
+   "group": "Radio & miscellaneous",
+   "title": "Wiring and conduits for improper routing, insecure mounting and obvious defects",
+   "body": "",
+   "refs": [
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    },
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "misc-r3",
+   "group": "Radio & miscellaneous",
+   "title": "Bonding and shielding for improper installation and poor condition",
+   "body": "",
+   "refs": [
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    },
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "misc-r4",
+   "group": "Radio & miscellaneous",
+   "title": "Antennas for poor condition, insecure mounting and improper operation",
+   "body": "",
+   "refs": [
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    },
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "misc-m1",
+   "group": "Radio & miscellaneous",
+   "title": "Cabin heat: heat muff, valve, cable and SCAT for cracks, leaks (CO) and operation",
+   "body": "",
+   "refs": [
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    },
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "misc-m2",
+   "group": "Radio & miscellaneous",
+   "title": "Each installed miscellaneous item not otherwise covered (AOA, OAT probe, autopilot, lights)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    },
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "gen-1",
+   "group": "Paperwork & sign-off",
+   "title": "Final check for cleanliness, tools removed, etc.",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "gen-2",
+   "group": "Paperwork & sign-off",
+   "title": "Aircraft papers in order: registration, airworthiness, operating limitations, W&B and equipment list current",
+   "body": "",
+   "refs": [
+    {
+     "doc": "SHEET",
+     "label": "2026 RV Condition Inspection sheet (EXP Aircraft Services checklist)"
+    },
+    {
+     "doc": "APP",
+     "label": "App: Status board (registration due item)"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "gen-3",
+   "group": "Paperwork & sign-off",
+   "title": "AD review complete: propeller, engine, appliances (ELT 345, G5, GNX 375, SL30, SL40, GMA 245, SureFly)",
+   "body": "",
+   "refs": [
+    {
+     "doc": "APP",
+     "label": "App: Compliance"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ],
+   "link": "#/compliance"
+  },
+  {
+   "id": "gen-4",
+   "group": "Paperwork & sign-off",
+   "title": "ELT inspection per 91.207(d): installation, battery corrosion, controls and crash sensor, sufficient signal radiated",
+   "body": "",
+   "refs": [
+    {
+     "doc": "CFR",
+     "label": "14 CFR 91.207(d)"
+    },
+    {
+     "doc": "ELT",
+     "label": "Artex ELT 345 manual"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "id": "gen-5",
+   "group": "Paperwork & sign-off",
+   "title": "Van's / Superior / MT service bulletins: recurring ones inspected this time and recorded",
+   "body": "",
+   "refs": [
+    {
+     "doc": "APP",
+     "label": "App: Compliance"
+    }
+   ],
+   "record": [
+    {
+     "key": "reading",
+     "label": "Value / reading",
+     "type": "text"
+    }
+   ],
+   "link": "#/compliance"
+  },
+  {
+   "id": "gen-6",
+   "group": "Paperwork & sign-off",
+   "title": "Close the job: logbook entry (Part 43 App D statement), report, Post to Duet",
+   "body": "Closing the job drafts the entry, updates Due items and makes the report. Sign the paper logbook too.",
+   "refs": [
+    {
+     "doc": "OPLIM",
+     "label": "Amended operating limitations: condition inspection entry"
+    },
+    {
+     "doc": "APPD",
+     "label": "14 CFR Part 43 Appendix D (scope and detail)"
+    }
+   ],
+   "record": []
+  }
+ ]
+}
