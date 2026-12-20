@@ -49,3 +49,6 @@ pre.logtext{white-space:pre-wrap;background:#fff;border:1px solid var(--line);pa
   .report{border:0;padding:0}
   .card{break-inside:avoid}
 }
+.logrow{display:flex;gap:10px;align-items:flex-start}
+.logthumb img{width:84px;height:84px;object-fit:cover;border:1px solid var(--line);border-radius:6px;margin-top:6px}
+@media print{.logthumb{display:none}}

@@ -191,10 +191,11 @@ async function api(request, env, url, email) {
       const jobId = url.searchParams.get('job');
       const step = url.searchParams.get('step');
       const squawk = url.searchParams.get('squawk');
-      const key = `photos/${jobId || 'squawk-' + squawk}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
+      const logId = url.searchParams.get('logbook');
+      const key = `photos/${jobId || (logId ? 'logbook-' + logId : 'squawk-' + squawk)}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
       await env.PHOTOS.put(key, request.body, { httpMetadata: { contentType: ct } });
-      const r = await db.prepare('INSERT INTO photos (job_id,step_id,squawk_id,r2_key,content_type,created_at,created_by) VALUES (?,?,?,?,?,?,?)')
-        .bind(jobId || null, step || null, squawk || null, key, ct, now(), email).run();
+      const r = await db.prepare('INSERT INTO photos (job_id,step_id,squawk_id,logbook_id,r2_key,content_type,created_at,created_by) VALUES (?,?,?,?,?,?,?,?)')
+        .bind(jobId || null, step || null, squawk || null, logId || null, key, ct, now(), email).run();
       return json({ id: r.meta.last_row_id });
     }
     if (m === 'GET' && id) {
@@ -209,6 +210,8 @@ async function api(request, env, url, email) {
   if (res === 'logbook') {
     if (m === 'GET') {
       const r = await db.prepare('SELECT * FROM logbook ORDER BY date DESC, id DESC LIMIT 2000').all();
+      const ph = await db.prepare('SELECT id, logbook_id, job_id, created_at, created_by FROM photos WHERE logbook_id IS NOT NULL OR job_id IN (SELECT job_id FROM logbook WHERE job_id IS NOT NULL)').all();
+      for (const e of r.results) e.photos = ph.results.filter(p => p.logbook_id === e.id);
       return json(r.results);
     }
     const cols = ['date', 'tach', 'hobbs', 'book', 'kind', 'text', 'signed_by'];

@@ -97,7 +97,7 @@ document.addEventListener('click', e => {
   const a = e.target.closest('a[data-page]');
   if (a) {
     e.preventDefault();
-    lightbox(`<div class="cap">${esc(a.dataset.cap)} · <a style="color:#9cf" href="${a.dataset.pdf}" target="_blank">open full manual</a></div><img src="${a.dataset.page}" alt="">`);
+    lightbox(`<div class="cap">${esc(a.dataset.cap)} · <a style="color:#9cf" href="${a.dataset.pdf}" target="_blank">open full size</a></div><img src="${a.dataset.page}" alt="">`);
     return;
   }
   const f = e.target.closest('img.fig');
@@ -422,7 +422,8 @@ async function viewLogbook() {
   const all = await get('logbook');
   const q = new URLSearchParams(location.hash.split('?')[1] || '');
   const book = q.get('book') || '', kind = q.get('kind') || '', term = (q.get('q') || '').toLowerCase();
-  const list = all.filter(e => (!book || e.book === book) && (!kind || e.kind === kind) &&
+  const nophoto = q.get('nophoto') === '1';
+  const list = all.filter(e => (!nophoto || !logImages(e).length) && (!book || e.book === book) && (!kind || e.kind === kind) &&
     (!term || (e.text + ' ' + (e.signed_by || '') + ' ' + e.date).toLowerCase().includes(term)));
   const sel = (id, opts, v) => `<select id="${id}"><option value="">All</option>${Object.entries(opts).map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
   const years = {}; list.forEach(e => { const y = (e.date || '').slice(0, 4); (years[y] = years[y] || []).push(e); });
@@ -430,20 +431,34 @@ async function viewLogbook() {
   <div class="card noprint"><input id="lq" placeholder="Search: oil, ELT, SB-00036, Keck…" value="${esc(q.get('q') || '')}">
     <div class="row" style="margin-top:6px"><div style="flex:1"><label>Book</label>${sel('lb', { airframe: 'Airframe', engine: 'Engine', propeller: 'Propeller' }, book)}</div>
     <div style="flex:1"><label>Type</label>${sel('lk', KINDS, kind)}</div></div>
-    <div class="muted small" style="margin-top:6px">${list.length} of ${all.length} entries. Scanned airframe log 2008–2024 plus entries made here.</div></div>
+    <div class="muted small" style="margin-top:6px">${list.length} of ${all.length} entries · ${all.filter(e => !logImages(e).length).length} without a photo of the original${all.some(e => !logImages(e).length) ? ` (<a href="#/logbook?nophoto=1">show them</a>)` : ''}. Airframe, engine and propeller logs 2006–2024, Joe's 2022–2024 typed entries, plus entries made here.</div></div>
   ${Object.keys(years).sort().reverse().map(y => `<h2>${esc(y)}</h2>${years[y].map(logCard).join('')}`).join('') || '<p class="muted">No entries match.</p>'}
   <div class="noprint"><button class="sec" onclick="print()">Print this list</button></div>`;
   const go = () => { const p = new URLSearchParams(); if ($('#lq').value) p.set('q', $('#lq').value); if ($('#lb').value) p.set('book', $('#lb').value); if ($('#lk').value) p.set('kind', $('#lk').value); location.hash = '#/logbook' + (p.toString() ? '?' + p : ''); };
   $('#lq').onchange = go; $('#lb').onchange = go; $('#lk').onchange = go;
 }
+function logImages(e) {
+  const imgs = [];
+  if (e.scan_file || e.scan_page) {
+    const src = e.scan_file || `/logbook-scans/p-${String(e.scan_page).padStart(2, '0')}.jpg`;
+    const book = src.includes('/entries/') ? 'Typed entry (original file)' : src.includes('engine-') ? 'Engine log page' : src.includes('prop-') ? 'Propeller log page' : `Airframe log page ${e.scan_page || ''}`;
+    imgs.push({ src, label: book });
+  }
+  for (const a of JSON.parse(e.attachments || '[]')) if (!imgs.some(i => i.src === a.src)) imgs.push(a);
+  for (const p of e.photos || []) imgs.push({ src: '/api/photos/' + p.id, label: `Photo ${fmtDate(p.created_at)} by ${who(p.created_by)}` });
+  return imgs;
+}
 function logCard(e) {
+  const imgs = logImages(e);
   return `<div class="card"><div class="spread"><div class="small"><b>${fmtDate(e.date)}</b>${e.tach != null ? ' · tach ' + e.tach : ''}${e.hobbs != null ? ' · Hobbs ' + e.hobbs : ''}</div>
     <span class="chip NONE">${esc(e.book || '')}${e.kind ? ' · ' + esc(KINDS[e.kind] || e.kind) : ''}</span></div>
-    ${e.uncertain ? '<div class="caution small">Date or figures uncertain in the original. Check the scan.</div>' : ''}
-    <p style="margin:6px 0">${esc(e.text)}</p>
+    ${e.uncertain ? '<div class="caution small">Date or figures uncertain in the original. Check the photo.</div>' : ''}
+    <div class="logrow"><p style="margin:6px 0;flex:1">${esc(e.text)}</p>
+    ${imgs.length ? `<a href="#" class="logthumb" data-page="${imgs[0].src}" data-cap="${esc(fmtDate(e.date) + ' · ' + imgs[0].label)}" data-pdf="${imgs[0].src}"><img src="${imgs[0].src}" loading="lazy" alt="${esc(imgs[0].label)}"></a>` : ''}</div>
     <div class="muted small">${esc(e.signed_by || '')}</div>
-    <div class="row small noprint" style="margin-top:4px">${e.scan_page ? `<a href="#" data-page="/logbook-scans/p-${String(e.scan_page).padStart(2, '0')}.jpg" data-cap="Airframe log scan, page ${e.scan_page}" data-pdf="/logbook-scans/p-${String(e.scan_page).padStart(2, '0')}.jpg">📄 Scan p.${e.scan_page}</a>` : ''}
-    ${e.job_id ? `<a href="#/report/${e.job_id}">Report</a>` : ''}<a href="#/logbook-edit/${e.id}">Edit</a></div></div>`;
+    <div class="row small noprint" style="margin-top:4px;flex-wrap:wrap">${imgs.map(i => `<a href="#" data-page="${i.src}" data-cap="${esc(fmtDate(e.date) + ' · ' + i.label)}" data-pdf="${i.src}">📄 ${esc(i.label)}</a>`).join('')}
+    ${imgs.length ? '' : '<span class="caution small" style="padding:1px 6px">No photo of the original yet</span>'}
+    ${e.job_id ? `<a href="#/report/${e.job_id}">Report</a>` : ''}<a href="#/logbook-edit/${e.id}">Edit / add photo</a></div></div>`;
 }
 async function viewLogEdit(id) {
   const e = id ? (await get('logbook')).find(x => String(x.id) === String(id)) : { date: today(), book: 'airframe', kind: 'repair', signed_by: who(ME.email) };
@@ -458,13 +473,21 @@ async function viewLogEdit(id) {
     <label>Entry</label><textarea id="e_text" style="min-height:180px">${esc(e.text || '')}</textarea>
     <label>Signed by (name, certificate)</label><input id="e_signed_by" value="${esc(e.signed_by || '')}">
     ${id ? `<label style="color:var(--ink)"><input type="checkbox" id="e_unc" style="width:auto" ${e.uncertain ? 'checked' : ''}> Mark as uncertain</label>` : ''}
+    <label>Photo of the original entry${id ? '' : ' (you can also add it after saving)'}</label>
+    ${id ? `<div class="thumbs">${logImages(e).map(i => `<img class="fig" src="${i.src}" alt="${esc(i.label)}">`).join('')}</div>` : ''}
+    <input type="file" id="e_photo" accept="image/*" capture="environment" multiple>
     <div class="row" style="margin-top:12px"><button id="save">Save</button><a class="btn sec" href="#/logbook">Cancel</a></div>
     ${e.updated_by ? `<p class="muted small">Last edited ${fmtDate(e.updated_at)} by ${esc(who(e.updated_by))}</p>` : ''}</div>`;
   $('#save').onclick = async () => {
     const b = {}; for (const k of ['date', 'tach', 'hobbs', 'book', 'kind', 'text', 'signed_by']) b[k] = $('#e_' + k).value;
     if (id) b.uncertain = $('#e_unc').checked;
     if (!b.text.trim()) return alert('Write the entry text.');
-    await send(id ? 'PUT' : 'POST', id ? 'logbook/' + id : 'logbook', b); location.hash = '#/logbook';
+    const files = [...$('#e_photo').files];
+    if (files.length && !navigator.onLine) return alert('Photos upload with a signal. Save the text now and add the photo later.');
+    const r = await send(id ? 'PUT' : 'POST', id ? 'logbook/' + id : 'logbook', b);
+    const lid = id || r.id;
+    for (const f of files) if (lid) await uploadPhoto(f, { logbook: lid });
+    location.hash = '#/logbook';
   };
 }
 
@@ -561,7 +584,7 @@ async function route() {
   }
   scrollTo(0, 0);
 }
-addEventListener('hashchange', route);
+addEventListener('hashchange', () => { $('#lightbox').hidden = true; route(); });
 (async () => {
   netBadge();
   try { ME = await get('me'); } catch { }
