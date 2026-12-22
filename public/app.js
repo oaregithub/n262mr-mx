@@ -586,10 +586,10 @@ async function viewComplianceEdit(id) {
 
 // ---------- POH ----------
 const POH = { file: '/poh/N262MR_POH_Rev2_DRAFT.pdf', title: "Pilot's Operating Handbook, Revision 2 (draft, Dec 2026)",
-  sections: [['Front matter and log of revisions', 1], ['Section 1 · General', 8], ['Section 2 · Operating limitations (incl. 1 Dec 2026 FAA limitations)', 19], ['Section 3 · Emergency procedures', 39], ['Section 4 · Normal procedures', 67], ['Section 5 · Performance', 82], ['Section 7 · Airplane and systems description', 85]] };
+  sections: [['Front matter and log of revisions', 1], ['Chapter 1 · General', 8], ['Chapter 2 · Operating limitations (incl. 1 Dec 2026 FAA limitations)', 20], ['Chapter 3 · Emergency procedures', 39], ['Chapter 4 · Normal procedures', 67], ['Chapter 5 · Performance', 82], ['Chapter 7 · Airplane and systems description', 85]] };
 function viewPOH() {
   app.innerHTML = `<h1>POH</h1><div class="card"><b>${esc(POH.title)}</b>
-    <p class="muted small">As is: the Rev 2 draft, 102 pages. Sections 6, 8 and 9 are not written yet. Opens in the iPhone/iPad PDF viewer; works offline once opened.</p>
+    <p class="muted small">As is: the Rev 2 draft, 102 pages. Chapters 6, 8 and 9 are not written yet. Opens in the iPhone/iPad PDF viewer; works offline once opened.</p>
     <div class="row"><a class="btn" href="${pdfLink(POH.file, 'POH Rev 2 (draft)')}">Open the POH</a><a class="btn sec" href="${pdfLink('/poh/N262MR_POH_original_2008.pdf', 'Original POH (Rangan, 2008)')}">Open the original POH</a></div>
     <p class="muted small">Original POH: Rangan's 1 July 2008 handbook, a later scan (23 pages, 2-up, some pages duplicated).</p></div>
     <h2>Aircraft data</h2><div class="card"><b>Data plate</b>
@@ -610,10 +610,10 @@ async function viewEmergency(listId) {
   if (!EMG) EMG = await (await fetch('/emergency.json')).json();
   const k = 'n262mr-emergency-state', st = JSON.parse(localStorage.getItem(k) || '{}');
   if (!listId) {
-    app.innerHTML = `<h1 style="color:var(--over)">Emergency checklists</h1><p class="muted small">${esc(EMG.source)}. Full procedures: POH Section 3.</p>
+    app.innerHTML = `<h1 style="color:var(--over)">Emergency checklists</h1><p class="muted small">${esc(EMG.source)}. Full procedures: POH Chapter 3.</p>
       <div class="emgrid">${EMG.lists.map(l => `<a class="emcard" href="#/emergency/${l.id}">${esc(l.title)}</a>`).join('')}</div>
       <div class="card"><b>Speeds (KIAS)</b><div class="caution small">From the checklist file, with best glide set to 75 KIAS to match the POH. The POH Rev 2 draft also differs on Vne 200 and Vfe 87 KIAS.</div><table>${EMG.speeds.map(r => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td></tr>`).join('')}</table></div>
-      <div class="row noprint"><a class="btn sec" href="${pdfLink(POH.file, 'POH Section 3: Emergency procedures', 39)}">POH Section 3</a><button class="sec" id="emReset">Reset all checks</button></div>`;
+      <div class="row noprint"><a class="btn sec" href="${pdfLink(POH.file, 'POH Chapter 3: Emergency procedures', 39)}">POH Chapter 3</a><button class="sec" id="emReset">Reset all checks</button></div>`;
     $('#emReset').onclick = () => { localStorage.removeItem(k); route(); };
     return;
   }
@@ -633,7 +633,7 @@ async function viewChecklists(listId) {
       <p class="muted small">${esc(CHK.source)}.</p>
       ${CHK.lists.map(l => { const items = l.items.filter(i => i.item); const n = items.filter((i, k) => st[l.id + ':' + l.items.indexOf(i)]).length;
         return `<a class="card" style="display:block;color:inherit;text-decoration:none" href="#/checklists/${l.id}"><div class="spread"><b>${esc(l.title)}</b><span class="chip ${n === items.length ? 'OK' : n ? 'SOON' : 'NONE'}">${n}/${items.length}</span></div></a>`; }).join('')}
-      <div class="row noprint"><a class="btn sec" href="${pdfLink(POH.file, 'POH Section 3: Emergency procedures', 39)}">Emergency procedures (POH §3)</a></div>`;
+      <div class="row noprint"><a class="btn sec" href="${pdfLink(POH.file, 'POH Chapter 3: Emergency procedures', 39)}">Emergency procedures (POH Ch. 3)</a></div>`;
     $('#resetAll').onclick = () => { localStorage.removeItem(chkKey); route(); };
     return;
   }
