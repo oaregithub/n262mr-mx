@@ -1,6 +1,6 @@
 {
  "title": "N262MR emergency checklists",
- "source": "Ed's EmergencyChecklistsMASTER.pptx, as written; Fuel Bypass before each mixture cutoff and 75 KTS best glide (flaps up) to match POH Rev 2 Chapter 3 (Ed, 2026-12-21)",
+ "source": "Ed's EmergencyChecklistsMASTER.pptx, as written; Fuel Cutoff before each mixture cutoff and 75 KTS best glide (flaps up) to match POH Rev 2 Chapter 3 (Ed, 2026-12-21)",
  "lists": [
   {
    "id": "engine-fire-on-ground",
@@ -17,8 +17,8 @@
      "action": "1700 3-5s"
     },
     {
-     "item": "Fuel Bypass",
-     "action": "BYPASS"
+     "item": "Fuel Cutoff",
+     "action": "CUTOFF"
     },
     {
      "item": "Mags",
@@ -40,8 +40,8 @@
      "action": "FULL"
     },
     {
-     "item": "Fuel Bypass",
-     "action": "BYPASS (pull full out)"
+     "item": "Fuel Cutoff",
+     "action": "CUTOFF (pull full out)"
     },
     {
      "item": "Mixture",
@@ -63,8 +63,8 @@
    "title": "Engine Fire In Flight",
    "items": [
     {
-     "item": "Fuel Bypass",
-     "action": "BYPASS (pull full out)"
+     "item": "Fuel Cutoff",
+     "action": "CUTOFF (pull full out)"
     },
     {
      "item": "Mixture",
@@ -153,8 +153,8 @@
      "action": "UP"
     },
     {
-     "item": "Fuel Bypass",
-     "action": "BYPASS (pull full out)"
+     "item": "Fuel Cutoff",
+     "action": "CUTOFF (pull full out)"
     },
     {
      "item": "Mixture",
@@ -183,8 +183,8 @@
      "action": "75 KTS (65 Flap)"
     },
     {
-     "item": "Fuel Bypass",
-     "action": "BYPASS (pull full out)"
+     "item": "Fuel Cutoff",
+     "action": "CUTOFF (pull full out)"
     },
     {
      "item": "Mixture",
@@ -255,8 +255,8 @@
      "action": "OFF"
     },
     {
-     "item": "Fuel Bypass",
-     "action": "BYPASS (pull full out)"
+     "item": "Fuel Cutoff",
+     "action": "CUTOFF (pull full out)"
     },
     {
      "item": "Mixture",

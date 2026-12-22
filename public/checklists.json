@@ -252,7 +252,7 @@
      "action": "\u201c0\u201d"
     },
     {
-     "item": "Throttle/Prop/Mixture/Bypass",
+     "item": "Throttle/Prop/Mixture/Fuel Cutoff",
      "action": "3/8\u201d/HI/CUT/IN"
     },
     {
@@ -792,8 +792,8 @@
      "action": "CUTOFF"
     },
     {
-     "item": "Fuel Bypass",
-     "action": "BYPASS"
+     "item": "Fuel Cutoff",
+     "action": "CUTOFF"
     },
     {
      "item": "Fuel Selector",
