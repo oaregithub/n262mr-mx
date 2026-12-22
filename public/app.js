@@ -589,7 +589,7 @@ const POH = { file: '/poh/N262MR_POH_Rev2_DRAFT.pdf', title: "Pilot's Operating 
   sections: [['Front matter and log of revisions', 1], ['Chapter 1 · General', 8], ['Chapter 2 · Operating limitations (incl. 1 Dec 2026 FAA limitations)', 20], ['Chapter 3 · Emergency procedures', 39], ['Chapter 4 · Normal procedures', 67], ['Chapter 5 · Performance', 82], ['Chapter 7 · Airplane and systems description', 85]] };
 function viewPOH() {
   app.innerHTML = `<h1>POH</h1><div class="card"><b>${esc(POH.title)}</b>
-    <p class="muted small">As is: the Rev 2 draft, 102 pages. Chapters 6, 8 and 9 are not written yet. Opens in the iPhone/iPad PDF viewer; works offline once opened.</p>
+    <p class="muted small">As is: the Rev 2 draft, 103 pages. Chapters 6, 8 and 9 are not written yet. Opens in the iPhone/iPad PDF viewer; works offline once opened.</p>
     <div class="row"><a class="btn" href="${pdfLink(POH.file, 'POH Rev 2 (draft)')}">Open the POH</a><a class="btn sec" href="${pdfLink('/poh/N262MR_POH_original_2008.pdf', 'Original POH (Rangan, 2008)')}">Open the original POH</a></div>
     <p class="muted small">Original POH: Rangan's 1 July 2008 handbook, a later scan (23 pages, 2-up, some pages duplicated).</p></div>
     <h2>Aircraft data</h2><div class="card"><b>Data plate</b>
