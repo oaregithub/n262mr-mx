@@ -612,7 +612,7 @@ async function viewEmergency(listId) {
   if (!listId) {
     app.innerHTML = `<h1 style="color:var(--over)">Emergency checklists</h1><p class="muted small">${esc(EMG.source)}. Full procedures: POH Section 3.</p>
       <div class="emgrid">${EMG.lists.map(l => `<a class="emcard" href="#/emergency/${l.id}">${esc(l.title)}</a>`).join('')}</div>
-      <div class="card"><b>Speeds (KIAS)</b><div class="caution small">From the checklist file. The POH Rev 2 draft differs: Vne 200, Vfe 87 KIAS.</div><table>${EMG.speeds.map(r => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td></tr>`).join('')}</table></div>
+      <div class="card"><b>Speeds (KIAS)</b><div class="caution small">From the checklist file, with best glide set to 75 KIAS to match the POH. The POH Rev 2 draft also differs on Vne 200 and Vfe 87 KIAS.</div><table>${EMG.speeds.map(r => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td></tr>`).join('')}</table></div>
       <div class="row noprint"><a class="btn sec" href="${pdfLink(POH.file, 'POH Section 3: Emergency procedures', 39)}">POH Section 3</a><button class="sec" id="emReset">Reset all checks</button></div>`;
     $('#emReset').onclick = () => { localStorage.removeItem(k); route(); };
     return;
