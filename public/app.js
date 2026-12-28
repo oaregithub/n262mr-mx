@@ -13,9 +13,27 @@ const cacheKey = p => 'n262mr-cache:' + p;
 const outbox = () => JSON.parse(localStorage.getItem(OUTBOX) || '[]');
 function setOutbox(a) { localStorage.setItem(OUTBOX, JSON.stringify(a)); netBadge(); }
 
+// fetch for /api with a timeout. A weak hangar signal can leave a request hanging forever,
+// and an expired Cloudflare Access sign-in turns into a redirect that fetch can't follow
+// (Safari: "Load failed"). Both are reported as NetError so callers queue instead of hanging.
+class NetError extends Error {}
+let SIGNIN_NEEDED = false;
+async function apiFetch(url, opts = {}, ms = 25000) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+  try {
+    const r = await fetch(url, { credentials: 'same-origin', redirect: 'manual', ...opts, signal: ac.signal });
+    if (r.type === 'opaqueredirect' || r.status === 0 || (r.redirected && !r.url.includes(location.host))) { SIGNIN_NEEDED = true; netBadge(); throw new NetError('sign-in expired'); }
+    if (SIGNIN_NEEDED) { SIGNIN_NEEDED = false; netBadge(); }
+    return r;
+  } catch (e) {
+    if (e instanceof NetError) throw e;
+    throw new NetError(e.name === 'AbortError' ? 'no response (weak signal?)' : 'no connection (' + e.message + ')');
+  } finally { clearTimeout(t); }
+}
+
 async function get(path) {
   try {
-    const r = await fetch('/api/' + path, { credentials: 'same-origin' });
+    const r = await apiFetch('/api/' + path);
     if (!r.ok) throw new Error(r.status + ' ' + (await r.text()));
     const data = await r.json();
     localStorage.setItem(cacheKey(path), JSON.stringify(data));
@@ -28,31 +46,60 @@ async function get(path) {
 }
 async function send(method, path, data, { queue = true } = {}) {
   try {
-    const r = await fetch('/api/' + path, { method, credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+    const r = await apiFetch('/api/' + path, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) }, 45000);
     if (!r.ok) throw new Error(r.status + ' ' + (await r.text()));
     return await r.json();
   } catch (e) {
-    if (!queue || navigator.onLine) throw e;
+    if (!queue || !(e instanceof NetError)) throw e;
     setOutbox([...outbox(), { method, path, data, at: Date.now() }]);
     return { queued: true };
   }
 }
+let FLUSHING = false;
 async function flush() {
-  const q = outbox(); if (!q.length || !navigator.onLine) return;
-  const rest = [];
-  for (const it of q) {
-    try { await send(it.method, it.path, it.data, { queue: false }); } catch { rest.push(it); }
+  if (FLUSHING || !navigator.onLine) return; FLUSHING = true;
+  try {
+    const q = outbox();
+    if (q.length) {
+      const rest = [];
+      for (const it of q) {
+        try { await send(it.method, it.path, it.data, { queue: false }); }
+        catch (e) { if (e instanceof NetError) rest.push(it); else console.warn('dropped from outbox', it.path, e.message); }
+      }
+      // keep anything queued while we were flushing
+      const now = outbox().filter(it => !q.some(o => o.at === it.at && o.path === it.path));
+      setOutbox([...rest, ...now]);
+    }
+    await flushFiles();
+  } finally { FLUSHING = false; netBadge(); }
+}
+// Raw flight log files waiting for a signal, kept in IndexedDB (too big for localStorage).
+function fileDB() { return new Promise((ok, no) => { const r = indexedDB.open('n262mr-files', 1); r.onupgradeneeded = () => r.result.createObjectStore('pending', { keyPath: 'sha' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
+async function fileStore(mode, fn) { const db = await fileDB(); return new Promise((ok, no) => { const tx = db.transaction('pending', mode), st = tx.objectStore('pending'); const r = fn(st); tx.oncomplete = () => ok(r && r.result); tx.onerror = () => no(tx.error); }); }
+let PENDING_FILES = 0;
+async function countFiles() { try { PENDING_FILES = await fileStore('readonly', st => st.count()); } catch { PENDING_FILES = 0; } netBadge(); }
+async function flushFiles() {
+  let all; try { all = await fileStore('readonly', st => st.getAll()); } catch { return; }
+  for (const f of all || []) {
+    try {
+      const r = await apiFetch('/api/flightfiles?' + new URLSearchParams({ name: f.name, sha: f.sha }), { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: f.buf }, 120000);
+      if (r.ok) await fileStore('readwrite', st => st.delete(f.sha));
+    } catch { break; }
   }
-  setOutbox(rest);
+  await countFiles();
 }
 function netBadge() {
-  const n = $('#net'), q = outbox().length;
-  if (!navigator.onLine) { n.textContent = 'Offline' + (q ? ` · ${q} to sync` : ''); n.className = 'net off'; }
+  const n = $('#net'), q = outbox().length + PENDING_FILES;
+  if (SIGNIN_NEEDED) { n.innerHTML = '<a href="/" style="color:inherit">Sign in again' + (q ? ` · ${q} to sync` : '') + '</a>'; n.className = 'net off'; }
+  else if (!navigator.onLine) { n.textContent = 'Offline' + (q ? ` · ${q} to sync` : ''); n.className = 'net off'; }
   else if (q) { n.textContent = `${q} to sync`; n.className = 'net pending'; }
   else { n.textContent = ''; n.className = 'net'; }
 }
 addEventListener('online', () => { netBadge(); flush().then(route); });
 addEventListener('offline', netBadge);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') flush(); });
+setInterval(() => { if (outbox().length || PENDING_FILES) flush(); }, 60000);
+countFiles();
 
 // ---------- helpers ----------
 function who(email) { return (ME.names && ME.names[email]) || (email || '').split('@')[0]; }
@@ -750,11 +797,14 @@ async function keepRecentFlights(list, warm) {
 }
 async function sha256hex(buf) { const h = await crypto.subtle.digest('SHA-256', buf); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); }
 async function backupRaw(file) {
-  if (!navigator.onLine) return 'offline';
   const buf = await file.arrayBuffer(), sha = await sha256hex(buf);
-  const r = await fetch('/api/flightfiles?' + new URLSearchParams({ name: file.name, sha }), { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: buf });
-  if (!r.ok) throw new Error(r.status + ' ' + await r.text());
-  return (await r.json()).existed ? 'existed' : 'saved';
+  const queue = async () => { await fileStore('readwrite', st => st.put({ sha, name: file.name, buf, at: Date.now() })); await countFiles(); return 'queued'; };
+  if (!navigator.onLine) return queue();
+  try {
+    const r = await apiFetch('/api/flightfiles?' + new URLSearchParams({ name: file.name, sha }), { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: buf }, 120000);
+    if (!r.ok) throw new Error(r.status + ' ' + await r.text());
+    return (await r.json()).existed ? 'existed' : 'saved';
+  } catch (e) { if (e instanceof NetError) return queue(); throw e; }
 }
 function localDate(ms) { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 const fmtTime = iso => iso ? new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
@@ -791,7 +841,7 @@ function viewFlightsImport() {
     const file = $('#f_csv').files[0]; if (!file) return;
     $('#f_msg').textContent = `Backing up ${file.name} (${Math.round(file.size / 1024)} KB)…`;
     let bk; try { bk = await backupRaw(file); } catch (e) { bk = 'failed: ' + e.message; }
-    const bkText = bk === 'saved' ? '✅ Original file backed up to Cloudflare.' : bk === 'existed' ? '✅ This exact file is already backed up.' : bk === 'offline' ? '⚠️ No signal: the original file was not backed up. Import it again with a signal.' : '⚠️ Backup ' + bk;
+    const bkText = bk === 'saved' ? '✅ Original file backed up to Cloudflare.' : bk === 'existed' ? '✅ This exact file is already backed up.' : bk === 'queued' ? (SIGNIN_NEEDED ? '⚠️ Your sign-in has expired, so the original file is kept on this device and uploads after you sign in again (tap "Sign in again" at the top).' : '⏳ No usable signal: the original file is kept on this device and uploads by itself when the signal is back.') : '⚠️ Backup ' + bk;
     if (/\.log$/i.test(file.name)) { $('#f_msg').textContent = bkText + ' (Demo recordings are stored but not read.)'; return; }
     $('#f_msg').textContent = 'Reading…';
     let flights; try { flights = parseGRT(await file.text()); } catch (e) { $('#f_msg').textContent = 'Could not read this file: ' + e.message; return; }
@@ -804,7 +854,10 @@ function viewFlightsImport() {
     if (!fresh.length) return;
     $('#f_go').onclick = async () => {
       $('#f_go').disabled = true; $('#f_go').textContent = 'Saving…';
-      let added = 0; for (const f of fresh) { const r = await send('POST', 'flights', { flights: [f] }); added += r.added || (r.queued ? 1 : 0); }
+      let added = 0, queued = 0;
+      try { for (const f of fresh) { const r = await send('POST', 'flights', { flights: [f] }); if (r.queued) queued++; else added += r.added || 0; } }
+      catch (e) { $('#f_go').disabled = false; $('#f_go').textContent = 'Try again'; $('#f_msg').insertAdjacentHTML('beforeend', `<br>⚠️ Saving failed: ${esc(e.message)}`); return; }
+      if (queued) { $('#f_prev').innerHTML = `<p><b>⏳ ${queued} flight${queued === 1 ? '' : 's'} kept on this device.</b> ${SIGNIN_NEEDED ? 'Your sign-in has expired: tap "Sign in again" at the top, and they upload.' : 'They upload by themselves when the signal is back (the badge at the top shows how many are waiting).'}</p><a class="btn" href="#/flights">OK</a>`; return; }
       const lastH = Math.max(...flights.map(f => f.hobbs_end || 0));
       const st = await get('status').catch(() => null), tach = st && st.tach ? Number(st.tach.value) : null;
       $('#f_prev').innerHTML = `<p><b>Saved ${added} flight${added === 1 ? '' : 's'}.</b></p>` + (lastH && (tach == null || lastH > tach) ?
