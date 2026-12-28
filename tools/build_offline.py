@@ -29,6 +29,19 @@ self.addEventListener('fetch', e => {{
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   let p = u.pathname === '/' ? '/index.html' : u.pathname;
+  if (e.request.mode === 'navigate' && p === '/index.html') {{
+    // Opening the app checks the network first (4 s at most), so an expired Cloudflare
+    // Access sign-in leads to the sign-in page instead of a silently stale offline copy.
+    e.respondWith((async () => {{
+      const cached = () => caches.open(V).then(c => c.match(key('/index.html')));
+      try {{
+        const r = await Promise.race([fetch(e.request), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 4000))]);
+        if (r.type === 'opaqueredirect' || r.ok) return r;
+        return (await cached()) || r;
+      }} catch {{ return (await cached()) || Response.error(); }}
+    }})());
+    return;
+  }}
   if (FILES[p]) {{
     e.respondWith(caches.open(V).then(c => c.match(key(p))).then(hit => hit || fetch(e.request)));
     return;
