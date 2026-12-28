@@ -76,13 +76,20 @@ async function flush() {
 // Raw flight log files waiting for a signal, kept in IndexedDB (too big for localStorage).
 function fileDB() { return new Promise((ok, no) => { const r = indexedDB.open('n262mr-files', 1); r.onupgradeneeded = () => r.result.createObjectStore('pending', { keyPath: 'sha' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
 async function fileStore(mode, fn) { const db = await fileDB(); return new Promise((ok, no) => { const tx = db.transaction('pending', mode), st = tx.objectStore('pending'); const r = fn(st); tx.oncomplete = () => ok(r && r.result); tx.onerror = () => no(tx.error); }); }
+async function gzipBuf(buf) {
+  if (typeof CompressionStream === 'undefined') return null;
+  try { return await new Response(new Blob([buf]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); } catch { return null; }
+}
 let PENDING_FILES = 0;
 async function countFiles() { try { PENDING_FILES = await fileStore('readonly', st => st.count()); } catch { PENDING_FILES = 0; } netBadge(); }
 async function flushFiles() {
   let all; try { all = await fileStore('readonly', st => st.getAll()); } catch { return; }
   for (const f of all || []) {
     try {
-      const r = await apiFetch('/api/flightfiles?' + new URLSearchParams({ name: f.name, sha: f.sha }), { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: f.buf }, 120000);
+      const gz = await gzipBuf(f.buf), body = gz || f.buf;
+      // allow for an uplink as slow as 50 kbit/s, never less than a minute
+      const ms = Math.max(60000, body.byteLength * 8 / 50e3 * 1000);
+      const r = await apiFetch('/api/flightfiles?' + new URLSearchParams({ name: f.name, sha: f.sha }), { method: 'POST', headers: { 'content-type': 'application/octet-stream', ...(gz ? { 'x-gzip': '1' } : {}) }, body }, ms);
       if (r.ok) await fileStore('readwrite', st => st.delete(f.sha));
     } catch { break; }
   }
@@ -155,7 +162,7 @@ document.addEventListener('click', e => {
 // ---------- offline: keep a copy of all data on the device ----------
 let OFFLINE = null;
 const offlineText = () => !OFFLINE ? 'Checking offline copy…' : OFFLINE.saved >= OFFLINE.total
-  ? `✅ Ready offline: all ${OFFLINE.total} files saved on this device. Data saved ${fmtDate(localStorage.getItem('n262mr-warm') || '')}.`
+  ? `✅ Ready offline: all ${OFFLINE.total} files saved on this device. Data saved ${fmtDate(localStorage.getItem('n262mr-warm') || '')}. <span class="muted">App version ${esc((OFFLINE.version || '').replace('n262mr-', ''))}</span>`
   : `⏳ Saving for offline: ${OFFLINE.saved} of ${OFFLINE.total} files. Keep the app open with a signal.`;
 function askOffline() { navigator.serviceWorker && navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage('offline-status'); }
 async function warmOffline() {
@@ -836,7 +843,19 @@ function viewFlightsImport() {
   app.innerHTML = `<h1>Import flight log</h1><div class="card">
     <ol class="small"><li>Pull the USB stick from the EFIS and plug it into the iPad or iPhone.</li><li>Tap Choose file and pick <b>GRT Flight Data Log.csv</b> on the stick.</li><li>The file keeps every flight since it was last cleared. Flights already in the app are skipped.</li><li>The original file is also backed up to Cloudflare storage at full resolution. GRT demo recordings (DEMO-*.LOG) are backed up too, but not read.</li></ol>
     <input type="file" id="f_csv" accept=".csv,.log,.LOG,text/csv,text/comma-separated-values,application/octet-stream">
-    <p id="f_msg" class="small"></p><div id="f_prev"></div></div>`;
+    <p id="f_msg" class="small"></p><div id="f_prev"></div></div>
+    <div class="card"><b>Connection test</b><p class="muted small">Checks your sign-in and how fast this device can upload to Cloudflare (sends 500 KB).</p><button class="sec" id="f_ping">Test connection</button><p id="f_pingmsg" class="small"></p></div>`;
+  $('#f_ping').onclick = async () => {
+    const o = $('#f_pingmsg'); o.textContent = 'Testing…';
+    try {
+      let t = performance.now(); let r = await apiFetch('/api/ping', {}, 20000); if (!r.ok) throw new Error(r.status + ' ' + await r.text());
+      const who = (await r.json()).email, rt = Math.round(performance.now() - t);
+      const body = new Uint8Array(500 * 1024); crypto.getRandomValues(body.subarray(0, 65536));
+      t = performance.now(); r = await apiFetch('/api/ping', { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body }, 120000); if (!r.ok) throw new Error(r.status + ' ' + await r.text());
+      const sec = (performance.now() - t) / 1000, got = (await r.json()).bytes;
+      o.innerHTML = `✅ Signed in as ${esc(who)}. Round trip ${rt} ms. Upload ${got} bytes in ${sec.toFixed(1)} s, about <b>${(got * 8 / sec / 1e6).toFixed(2)} Mbit/s</b>; a 933 KB log would take about ${Math.round(933e3 / (got / sec))} s.`;
+    } catch (e) { o.textContent = (SIGNIN_NEEDED ? '⚠️ Your Cloudflare sign-in has expired. Tap "Sign in again" at the top. ' : '⚠️ ') + e.message; }
+  };
   $('#f_csv').onchange = async () => {
     const file = $('#f_csv').files[0]; if (!file) return;
     $('#f_msg').textContent = 'Reading…';

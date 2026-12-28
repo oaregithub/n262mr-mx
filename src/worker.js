@@ -237,6 +237,10 @@ async function api(request, env, url, email) {
     return json(analyze(all));
   }
 
+  if (res === 'ping') { // connection test from the import page: echoes how many bytes arrived
+    const n = m === 'POST' ? (await request.arrayBuffer()).byteLength : 0;
+    return json({ ok: true, bytes: n, email, at: now() });
+  }
   if (res === 'flightfiles') { // raw EFIS log files, full resolution, kept in R2 for analysis
     if (m === 'GET' && !id) { const l = await env.PHOTOS.list({ prefix: 'flightlogs/' }); return json(l.objects.map(o => ({ key: o.key, size: o.size, uploaded: o.uploaded, name: o.customMetadata && o.customMetadata.name, by: o.customMetadata && o.customMetadata.by }))); }
     if (m === 'GET' && id) { const o = await env.PHOTOS.get('flightlogs/' + decodeURIComponent(parts.slice(1).join('/'))); if (!o) return json({ error: 'not found' }, 404);
@@ -246,7 +250,9 @@ async function api(request, env, url, email) {
       if (!sha) return json({ error: 'sha required' }, 400);
       const key = `flightlogs/${sha}-${name}`;
       if (await env.PHOTOS.head(key)) return json({ ok: true, key, existed: true });
-      await env.PHOTOS.put(key, request.body, { customMetadata: { name, by: email, at: now() } });
+      // The app gzips logs before upload (slow FBO uplinks); store the original CSV.
+      const body = request.headers.get('x-gzip') === '1' ? await new Response(request.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : await request.arrayBuffer();
+      await env.PHOTOS.put(key, body, { customMetadata: { name, by: email, at: now() } });
       return json({ ok: true, key, existed: false });
     }
   }
