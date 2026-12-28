@@ -161,10 +161,32 @@ document.addEventListener('click', e => {
 
 // ---------- offline: keep a copy of all data on the device ----------
 let OFFLINE = null;
-const offlineText = () => !OFFLINE ? (navigator.serviceWorker && navigator.serviceWorker.controller ? 'Checking offline copy…' : 'No offline copy in this browser tab (private tabs never keep one). Everything works here while you have a signal.') : OFFLINE.saved >= OFFLINE.total
+const offlineText = () => !OFFLINE ? (INSTALL_TEXT || 'Checking offline copy…') : OFFLINE.saved >= OFFLINE.total
   ? `✅ Ready offline: all ${OFFLINE.total} files saved on this device. Data saved ${fmtDate(localStorage.getItem('n262mr-warm') || '')}. <span class="muted">App version ${esc((OFFLINE.version || '').replace('n262mr-', ''))}</span>`
   : `⏳ Saving for offline: ${OFFLINE.saved} of ${OFFLINE.total} files. Keep the app open with a signal.`;
-function askOffline() { navigator.serviceWorker && navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage('offline-status'); }
+// While the offline copy is first downloading, the page has no service worker in control yet,
+// so read progress straight from the cache and say what is happening.
+let INSTALL_TEXT = '', INSTALL_TIMER = null, INSTALL_TRIES = 0;
+async function installStatus() {
+  if (!('serviceWorker' in navigator) || !window.caches) { INSTALL_TEXT = 'This browser can’t keep an offline copy. Everything works here while you have a signal.'; return; }
+  if (navigator.serviceWorker.controller) { INSTALL_TEXT = ''; return; }
+  const reg = await navigator.serviceWorker.getRegistration().catch(() => null);
+  INSTALL_TRIES++;
+  if (!reg && INSTALL_TRIES < 4) { INSTALL_TEXT = '⏳ Starting the offline download…'; return; }
+  if (!reg) { INSTALL_TEXT = 'No offline copy in this tab (private tabs never keep one). Everything works here while you have a signal.'; return; }
+  if (reg.installing || reg.waiting) {
+    let saved = 0, total = 0;
+    try { const t = await (await fetch('/sw.js', { cache: 'no-store' })).text(); const m = t.match(/const V = '([^']+)'/), f = t.match(/const FILES = (\{.*?\});/);
+      if (m && f) { total = Object.keys(JSON.parse(f[1])).length; saved = (await (await caches.open(m[1])).keys()).length; } } catch { }
+    INSTALL_TEXT = `⏳ Downloading the offline copy${total ? `: ${saved} of ${total} files` : ''}. Keep the app open with a signal; it can take a few minutes the first time.`;
+  } else if (reg.active) INSTALL_TEXT = '✅ Offline copy downloaded. Close and reopen the app to finish.';
+  else INSTALL_TEXT = INSTALL_TRIES < 20 ? '⏳ Starting the offline download…' : '⚠️ The offline copy failed to download. Reopen the app with a signal to try again.';
+}
+async function refreshInstall() {
+  await installStatus(); const el = $('#offline'); if (el && !OFFLINE) el.innerHTML = offlineText();
+  clearTimeout(INSTALL_TIMER); if (INSTALL_TEXT.startsWith('⏳')) INSTALL_TIMER = setTimeout(refreshInstall, 3000);
+}
+function askOffline() { refreshInstall(); navigator.serviceWorker && navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage('offline-status'); }
 async function warmOffline() {
   if (!navigator.onLine) return askOffline();
   try {
