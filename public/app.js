@@ -161,7 +161,7 @@ document.addEventListener('click', e => {
 
 // ---------- offline: keep a copy of all data on the device ----------
 let OFFLINE = null;
-const offlineText = () => !OFFLINE ? 'Checking offline copy…' : OFFLINE.saved >= OFFLINE.total
+const offlineText = () => !OFFLINE ? (navigator.serviceWorker && navigator.serviceWorker.controller ? 'Checking offline copy…' : 'No offline copy in this browser tab (private tabs never keep one). Everything works here while you have a signal.') : OFFLINE.saved >= OFFLINE.total
   ? `✅ Ready offline: all ${OFFLINE.total} files saved on this device. Data saved ${fmtDate(localStorage.getItem('n262mr-warm') || '')}. <span class="muted">App version ${esc((OFFLINE.version || '').replace('n262mr-', ''))}</span>`
   : `⏳ Saving for offline: ${OFFLINE.saved} of ${OFFLINE.total} files. Keep the app open with a signal.`;
 function askOffline() { navigator.serviceWorker && navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage('offline-status'); }
