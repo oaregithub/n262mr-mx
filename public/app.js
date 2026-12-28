@@ -839,9 +839,10 @@ function viewFlightsImport() {
     <p id="f_msg" class="small"></p><div id="f_prev"></div></div>`;
   $('#f_csv').onchange = async () => {
     const file = $('#f_csv').files[0]; if (!file) return;
-    $('#f_msg').textContent = `Backing up ${file.name} (${Math.round(file.size / 1024)} KB)…`;
-    let bk; try { bk = await backupRaw(file); } catch (e) { bk = 'failed: ' + e.message; }
-    const bkText = bk === 'saved' ? '✅ Original file backed up to Cloudflare.' : bk === 'existed' ? '✅ This exact file is already backed up.' : bk === 'queued' ? (SIGNIN_NEEDED ? '⚠️ Your sign-in has expired, so the original file is kept on this device and uploads after you sign in again (tap "Sign in again" at the top).' : '⏳ No usable signal: the original file is kept on this device and uploads by itself when the signal is back.') : '⚠️ Backup ' + bk;
+    $('#f_msg').textContent = 'Reading…';
+    // Back up the original file in the background so a slow upload never holds up the import.
+    let bk; try { const buf = await file.arrayBuffer(), sha = await sha256hex(buf); await fileStore('readwrite', st => st.put({ sha, name: file.name, buf, at: Date.now() })); await countFiles(); flush(); bk = 'background'; } catch (e) { bk = 'failed: ' + e.message; }
+    const bkText = bk === 'background' ? '⏳ The original file is uploading to Cloudflare in the background; the badge at the top shows it until it is done.' : bk === 'saved' ? '✅ Original file backed up to Cloudflare.' : bk === 'existed' ? '✅ This exact file is already backed up.' : bk === 'queued' ? (SIGNIN_NEEDED ? '⚠️ Your sign-in has expired, so the original file is kept on this device and uploads after you sign in again (tap "Sign in again" at the top).' : '⏳ No usable signal: the original file is kept on this device and uploads by itself when the signal is back.') : '⚠️ Backup ' + bk;
     if (/\.log$/i.test(file.name)) { $('#f_msg').textContent = bkText + ' (Demo recordings are stored but not read.)'; return; }
     $('#f_msg').textContent = 'Reading…';
     let flights; try { flights = parseGRT(await file.text()); } catch (e) { $('#f_msg').textContent = 'Could not read this file: ' + e.message; return; }
