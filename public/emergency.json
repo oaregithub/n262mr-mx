@@ -150,7 +150,7 @@
     },
     {
      "item": "Flaps",
-     "action": "UP"
+     "action": "RETRACT (clear runway if possible)"
     },
     {
      "item": "Fuel Cutoff",
@@ -161,15 +161,15 @@
      "action": "CUT-OFF"
     },
     {
+     "item": "Fuel Selector",
+     "action": "OFF"
+    },
+    {
      "item": "Mags",
      "action": "OFF"
     },
     {
      "item": "Master",
-     "action": "OFF"
-    },
-    {
-     "item": "Fuel Selector",
      "action": "OFF"
     }
    ]
@@ -180,7 +180,7 @@
    "items": [
     {
      "item": "Airspeed",
-     "action": "75 KTS (65 Flap)"
+     "action": "75 KTS"
     },
     {
      "item": "Fuel Cutoff",
@@ -238,7 +238,7 @@
     },
     {
      "item": "XPDR",
-     "action": "7700 (IF NO RESTART)"
+     "action": "7700"
     }
    ]
   },
@@ -363,7 +363,7 @@
   ],
   [
    "TO Fail",
-   "75/65"
+   "75"
   ]
  ]
 }
