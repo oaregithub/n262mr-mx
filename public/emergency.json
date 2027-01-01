@@ -180,7 +180,7 @@
    "items": [
     {
      "item": "Airspeed",
-     "action": "75 KTS"
+     "action": "80 KTS (flaps UP or 10\u00b0)"
     },
     {
      "item": "Fuel Cutoff",
@@ -363,7 +363,7 @@
   ],
   [
    "TO Fail",
-   "75"
+   "80"
   ]
  ]
 }
